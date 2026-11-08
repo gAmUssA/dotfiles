@@ -434,3 +434,5 @@ source "$HOME/.railway/env"
 export COMPOSIO_INSTALL_DIR="$HOME/.composio"
 export PATH="$COMPOSIO_INSTALL_DIR:$PATH"
 
+# Added by Antigravity CLI installer
+export PATH="$HOME/.local/bin:$PATH"
