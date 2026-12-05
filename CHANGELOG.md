@@ -1,5 +1,23 @@
 # Changelog
 
+## 2026-12-05
+
+- herdr is gone. Its live sessions moved to Rex and the binary was
+  uninstalled, so `herdr/config.toml`, `herdr-dev.sh` (and the `hdev` alias),
+  `herdr-reconnect.py`, `herdr-model-report.sh` and `herdr-plugins/` are
+  deleted. `linkall.sh` no longer links herdr's config or installs its plugin
+  and agent integrations, and it removes the dangling `~/.config/herdr`
+  config link on machines that still have one. `reconcile-check.sh` drops its
+  herdr section.
+- `claude/settings.json` loses the herdr agent-state and model-report hooks;
+  the agent-state script no longer exists, so its SessionStart hook would have
+  errored in every new session.
+- `claude/stop-hook.sh` no longer stays quiet for herdr's notify plugin, and
+  the Hammerspoon agents menu lists tmux agents only.
+- `SETUP-NEW-MACHINE.md`: connecting from a phone is now `mosh ds9` → `tmux`
+  (or Rex's own pairing) instead of `herdr`. `AGENTS.md`, `README.md` and
+  config comments stop describing herdr.
+
 ## 2026-12-04
 
 - `SETUP-NEW-MACHINE.md` treats Rex as the multiplexer and herdr as legacy. The

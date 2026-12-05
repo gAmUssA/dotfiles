@@ -165,7 +165,7 @@ defaults write com.apple.ActivityMonitor ShowCategory -int 100                # 
 # Hotkey 60 = "Select previous input source" (the EN/RU switch) on F19.
 # Karabiner maps Caps Lock -> f19 on every keyboard (karabiner/karabiner.json),
 # so this is the other half of "Caps Lock switches language". The macOS default
-# is Ctrl+Space — which is also the tmux and herdr prefix, so leaving it stock
+# is Ctrl+Space — which is also the tmux and Rex prefix, so leaving it stock
 # lets macOS steal the prefix. Parameters: (ascii 65535 = none, keycode 80 =
 # F19, modifier 8388608 = the function-key flag F-keys carry). Missed on
 # Daystrom's first setup because nothing here set it; a dry run reports the

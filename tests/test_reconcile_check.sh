@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Run reconcile-check.sh against a throwaway HOME. The expected targets come
-# from this checkout's linkall.sh, copied into the sandbox repo. git and herdr
-# are stubbed and brew is absent, so the only drift a case can produce is its
+# from this checkout's linkall.sh, copied into the sandbox repo. git is
+# stubbed and brew is absent, so the only drift a case can produce is its
 # own; every other target is "missing", which is not drift.
 #
 # Each case runs under /bin/bash (3.2, what `env bash` finds before Homebrew is
@@ -25,15 +25,7 @@ case "$1" in
 esac
 exit 0
 STUB
-  cat >"$sandbox/bin/herdr" <<'STUB'
-#!/bin/sh
-case "$1" in
-  --version) echo "herdr 0.0.0-test" ;;
-  plugin) echo "gamussa.notify  enabled" ;;
-esac
-exit 0
-STUB
-  chmod +x "$sandbox/bin/git" "$sandbox/bin/herdr"
+  chmod +x "$sandbox/bin/git"
 
   fresh_home() {
     fake_home="$sandbox/home-$1"
@@ -103,23 +95,6 @@ STUB
     run_check
     [[ "$status" -eq 0 ]] || fail "missing: expected exit 0, got $status"
     has 'missing       ~/.config/rex' || fail "missing: not listed"
-
-    # Accepted: herdr is legacy, so a machine without it has no drift.
-    fresh_home noherdr
-    mv "$sandbox/bin/herdr" "$sandbox/herdr.off"
-    run_check
-    mv "$sandbox/herdr.off" "$sandbox/bin/herdr"
-    [[ "$status" -eq 0 ]] || fail "no herdr: expected exit 0, got $status"
-    has 'herdr not installed (legacy, optional)' || fail "no herdr: not noted"
-
-    # Rejected: herdr is installed but its notify plugin is not.
-    fresh_home noplugin
-    cp "$sandbox/bin/herdr" "$sandbox/herdr.keep"
-    printf '#!/bin/sh\nexit 0\n' >"$sandbox/bin/herdr"
-    run_check
-    cp "$sandbox/herdr.keep" "$sandbox/bin/herdr"
-    [[ "$status" -eq 1 ]] || fail "no plugin: expected exit 1, got $status"
-    has 'gamussa.notify MISSING' || fail "no plugin: not reported"
   }
 
   for shell in /bin/bash "$BASH"; do

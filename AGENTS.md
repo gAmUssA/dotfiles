@@ -95,20 +95,19 @@ symlinks. Use `prefs-backup.sh` (`defaults export` / `import`) instead.
   `plutil -remove`: plutil reads `.` as a keypath separator and silently no-ops.
 - A running app overwrites its prefs on quit, so quit it before `defaults write`.
 
-## Rex is the multiplexer; herdr is legacy
+## Rex is the multiplexer
 
-New docs and tooling are Rex-first. herdr config and scripts stay until its
-sessions are gone; label them legacy and do not extend them.
+Rex replaced herdr, which was removed from this repo in December 2026. tmux
+stays for mosh sessions from a phone.
 
 - Config is `rex/`, linked whole to `~/.config/rex`. `rex keymap` shows what
   each key does and where it is bound; `rex config check` validates.
 - The `rex` CLI is on PATH only in terminals Rex opens (`REX_BIN_DIR`).
-- Rex panes set `REX_*` but neither `HERDR_ENV` nor `ITERM_SESSION_ID`, so
-  `claude/stop-hook.sh` raises its own banner there and a click does not route
-  back to the pane.
-- Not covered for Rex yet: the Hammerspoon agents menu (herdr and tmux only).
+- Rex panes set `REX_*` but not `ITERM_SESSION_ID`, so `claude/stop-hook.sh`
+  raises its banner there and a click does not route back to the pane.
+- Not covered for Rex yet: the Hammerspoon agents menu (tmux only).
 
-## Keybindings: tmux, Rex and herdr must agree
+## Keybindings: tmux and Rex must agree
 
 - **No Alt-based direct (prefix-free) chords.** The multiplexer swallows them
   before the pane's program sees them, which is why `alt+up` was unreachable in
@@ -116,8 +115,7 @@ sessions are gone; label them legacy and do not extend them.
 - Prefix-free bindings live on **ctrl+alt** — the one modifier family terminals
   and desktops leave alone. Prefer letters over arrows, and avoid `ctrl+alt+[`:
   `ctrl+[` is Escape.
-- Change a binding in tmux, change it in `rex/init.lua` too (and in herdr while
-  it is still in use). Then update **both**
+- Change a binding in tmux, change it in `rex/init.lua` too. Then update **both**
   `tmux-help.md` (the `prefix + ?` popup) and `tmux-shortcuts.md`.
 - `tmux source-file` does **not** remove bindings deleted from the config —
   `unbind -n <key>` explicitly, or the old chord lingers in the running server.
@@ -130,7 +128,7 @@ an inner one ever sees it. Each modifier family has exactly one owner:
 | Family | Owner | Why |
 |---|---|---|
 | **Alt** | the program in the pane (codex, editors) | multiplexers swallowed it before |
-| **Ctrl+Alt** | tmux + Rex, legacy herdr (panes, tabs, sessions) | terminals and desktops leave it free |
+| **Ctrl+Alt** | tmux + Rex (panes, tabs, sessions) | terminals and desktops leave it free |
 | **f18 leader** (tap right Command) | AeroSpace (`aerospace/aerospace.toml`) | OS-level WM — must not touch Ctrl+Alt |
 
 AeroSpace uses a **leader**, not a held modifier: Karabiner turns a *tap* of
@@ -190,21 +188,6 @@ display-to-display moves. Do not "fix" the float rule into tiling — it is the
 deliberate choice, recorded after two keymap rewrites that missed the real
 problem.
 
-## herdr (legacy)
-
-- One server **per session**: default plus each named session. `herdr server
-  reload-config` only talks to the default socket — reload named ones with
-  `HERDR_SOCKET_PATH=~/.config/herdr/sessions/<name>/herdr.sock`.
-- Plugin state lives in `~/.local/state/herdr/plugins/<id>`, not under
-  `~/.config`. Plugin hooks do **not** inherit your shell env.
-- `HERDR_ENV=1` marks a herdr-owned pane.
-- Notifications: exactly one banner per turn. The `gamussa.notify` plugin owns
-  it inside herdr (it runs server-side, so it fires while detached);
-  `claude/stop-hook.sh` suppresses itself only when that plugin is enabled.
-  The plugin is **not in this repo** — it lives at `gAmUssA/herdr-notify` and is
-  installed by id (`linkall.sh`). Edit it there, not here; a second copy in
-  dotfiles is what the split was meant to end.
-
 ## Agent status lines
 
 One script, `claude/statusline.sh`, renders the status line for Claude Code,
@@ -222,7 +205,7 @@ turn; opencode v1 TUI plugins do not load on v2 (`tui.jsonc` is ignored).
 ## `.zshenv` vs `.zshrc`
 
 `.zshenv` is read by **non-interactive** shells — `ssh host <cmd>`, and
-therefore `herdr --remote` and incoming `mosh-server`. `.zshrc` is interactive
+therefore incoming `mosh-server`. `.zshrc` is interactive
 only. Anything a remote or headless tool needs on PATH goes in `.zshenv`.
 
 ## Secrets

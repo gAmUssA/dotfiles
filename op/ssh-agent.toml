@@ -21,7 +21,7 @@ vault = "Private"
 item = "Github vikgamov"
 vault = "Private"
 
-# DS9 — the always-on Mac mini herdr host. This authenticates ME to DS9; it is
+# DS9 — the always-on Mac mini host. This authenticates ME to DS9; it is
 # unrelated to DS9's host key (the SHA256:WKhWm… ed25519 that known_hosts
 # verifies). The public half must be in ~/.ssh/authorized_keys on DS9.
 [[ssh-keys]]

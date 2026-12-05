@@ -17,7 +17,7 @@ rex.bind("ctrl+space>shift+2", "pane.balance")
 rex.bind("ctrl+space>shift+1", "pane.balance")
 rex.bind("ctrl+space>ctrl+a", "pane.focus_next")
 
--- Herdr (~/.config/herdr/config.toml)
+-- Ported from Herdr's config (retired)
 rex.bind("ctrl+space>v", "pane.split", { direction = "right" })
 rex.bind("ctrl+space>shift+\\", "pane.split", { direction = "right" })
 rex.bind("ctrl+space>-", "pane.split", { direction = "down" })

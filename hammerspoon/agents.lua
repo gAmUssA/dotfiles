@@ -1,22 +1,13 @@
--- Menu bar: every running coding agent (claude, codex, grok, agy, pi, …),
--- whether it lives in a herdr pane or a tmux pane. Click a row to jump to it.
+-- Menu bar: every coding agent (claude, codex, grok, agy, pi, …) running in a
+-- tmux pane. Click a row to jump to it. Rex panes are not listed yet.
 --
 -- Replaces claude_sessions.lua, which found agents by grepping `ps` for
--- `claude`. That stopped scaling once several harnesses were in daily use:
--- each one needs its own process-name rule, and node-based CLIs show up as
--- `node`. So discovery now asks the multiplexer instead of guessing:
+-- `claude`. tmux has no agent concept, so this still reads `ps`, matching
+-- AGENT_NAMES against argv[0] (or argv[1] behind node/bun) and walking the
+-- ppid chain up to a tmux pane tty. (A herdr source asked `herdr agent list`
+-- instead; it went with herdr.)
 --
---   * herdr: `herdr agent list` on every live session socket. herdr already
---     detects all supported agents and reports their status and title, so
---     nothing here knows what an agent looks like inside herdr.
---   * tmux: tmux has no agent concept, so this one still reads `ps`, matching
---     AGENT_NAMES against argv[0] (or argv[1] behind node/bun) and walking
---     the ppid chain up to a tmux pane tty. Agents outside both multiplexers
---     are not listed; neither is in use any more.
---
--- Clicking a herdr row runs the herdr-notify plugin's focus.py — the same
--- route a banner click takes — so pane focus and iTerm reveal stay in one
--- place. Clicking a tmux row does switch-client + select-window + select-pane;
+-- Clicking a row does switch-client + select-window + select-pane;
 -- switch-client is a no-op within the current session, which is why
 -- select-window is needed between the other two.
 --
@@ -30,8 +21,6 @@ local M = {}
 
 local REFRESH_S   = 3
 local HOME        = os.getenv("HOME")
-local HERDR_BIN   = HOME .. "/.local/bin/herdr"
-local HERDR_CONF  = HOME .. "/.config/herdr"
 local TMUX_BIN    = "/opt/homebrew/bin/tmux"
 local MAX_PPID_HOPS = 8
 
@@ -66,79 +55,6 @@ end
 local function basename(p)
     if not p or p == "" or p == "/" then return p or "?" end
     return p:match("([^/]+)/?$") or p
-end
-
-------------------------------------------------------------------------------
--- herdr discovery
-------------------------------------------------------------------------------
-
--- Live sockets only: a stopped session leaves its directory behind.
-local function herdrSockets()
-    local socks = {}
-    local function add(path, name)
-        local attr = hs.fs.attributes(path)
-        if attr and attr.mode == "socket" then
-            socks[#socks + 1] = {path = path, session = name}
-        end
-    end
-    add(HERDR_CONF .. "/herdr.sock", "default")
-    local ok, iter, dir = pcall(hs.fs.dir, HERDR_CONF .. "/sessions")
-    if ok and iter then
-        for name in iter, dir do
-            if name ~= "." and name ~= ".." then
-                add(HERDR_CONF .. "/sessions/" .. name .. "/herdr.sock", name)
-            end
-        end
-    end
-    return socks
-end
-
-local function focusScript()
-    local out = hs.execute("ls -d " .. HERDR_CONF .. "/plugins/*/gamussa.notify*/focus.py 2>/dev/null")
-    return out and out:match("[^\n]+")
-end
-
-local function focusHerdr(a)
-    local script = focusScript()
-    if not script then
-        hs.alert.show("herdr-notify plugin not installed; can't focus", 1.4)
-        return
-    end
-    run("/usr/bin/python3", {script, "--socket", a.socket, "--terminal", a.terminal,
-                             "--herdr-bin", HERDR_BIN}, nil,
-        function(code, out, err)
-            if code ~= 0 then
-                hs.alert.show("herdr focus failed: " .. ((err ~= "" and err) or out):sub(1, 80), 2)
-            end
-        end)
-end
-
-local function listHerdr(callback)
-    local socks = herdrSockets()
-    local agents, pending, seen = {}, #socks, {}
-    if pending == 0 then return callback(agents) end
-    for _, s in ipairs(socks) do
-        run(HERDR_BIN, {"agent", "list"}, {HERDR_SOCKET_PATH = s.path}, function(_, out)
-            local ok, doc = pcall(hs.json.decode, out)
-            local list = ok and doc and doc.result and doc.result.agents or {}
-            for _, a in ipairs(list) do
-                -- One server can answer on more than one socket; dedupe on the
-                -- terminal, which is stable for the pane's lifetime.
-                if a.terminal_id and not seen[a.terminal_id] then
-                    seen[a.terminal_id] = true
-                    agents[#agents + 1] = {
-                        source = "herdr", kind = a.agent or "agent",
-                        status = a.agent_status, cwd = a.foreground_cwd or a.cwd,
-                        title = a.terminal_title_stripped,
-                        where = ("herdr %s %s"):format(s.session, a.pane_id or "?"),
-                        socket = s.path, terminal = a.terminal_id,
-                    }
-                end
-            end
-            pending = pending - 1
-            if pending == 0 then callback(agents) end
-        end)
-    end
 end
 
 ------------------------------------------------------------------------------
@@ -261,9 +177,7 @@ local function render(agents)
         items[#items + 1] = {
             title = label,
             tooltip = ("%s  (%s)"):format(a.cwd or "?", a.where),
-            fn = function()
-                if a.source == "herdr" then focusHerdr(a) else focusTmux(a.pane) end
-            end,
+            fn = function() focusTmux(a.pane) end,
         }
     end
     items[#items + 1] = {title = "-"}
@@ -272,16 +186,7 @@ local function render(agents)
 end
 
 function M.refresh()
-    local herdr, tmux
-    local function finish()
-        if not (herdr and tmux) then return end
-        local all = {}
-        for _, a in ipairs(herdr) do all[#all + 1] = a end
-        for _, a in ipairs(tmux) do all[#all + 1] = a end
-        render(all)
-    end
-    listHerdr(function(a) herdr = a; finish() end)
-    listTmux(function(a) tmux = a; finish() end)
+    listTmux(render)
 end
 
 -- macOS doesn't redraw an open NSMenu, so return the cache and refresh behind
