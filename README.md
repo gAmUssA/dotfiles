@@ -9,7 +9,7 @@ Three mechanisms, because three different things store state:
 
 | What | How |
 |---|---|
-| Text configs (zsh, tmux, herdr, Ghostty, Claude, AeroSpace, Karabiner, …) | symlinks from `linkall.sh` |
+| Text configs (zsh, tmux, Rex, Ghostty, Claude, AeroSpace, Karabiner, …) | symlinks from `linkall.sh` |
 | GUI app plists (Bartender, PopClip, iStat, iTerm2, …) | `prefs-backup.sh` / `prefs-restore.sh` |
 | macOS itself (Dock, Finder, keyboard, trackpad, …) | `macos-defaults.sh` |
 
@@ -27,6 +27,8 @@ cd ~/projects/dotfiles
 brew bundle
 ./linkall.sh
 ```
+
+Rex, the terminal multiplexer, is a manual download; see the runbook.
 
 That is the sketch. The runbook says which steps an agent may run and which
 need a person at the keyboard (`sudo`, 1Password, TCC grants, `gh auth`,
@@ -57,7 +59,8 @@ that needs `sudo`.
 
 Daily shell and terminal:
 
-- `.zshrc` + `zsh_custom/` — zinit, lazy-loaded SDKMAN/NVM, one `compinit`, p10k. Non-interactive tools (`ssh host <cmd>`, `herdr --remote`, `mosh-server`) read `.zshenv` only; anything they need on `PATH` goes there.
+- `.zshrc` + `zsh_custom/` — zinit, lazy-loaded SDKMAN/NVM, one `compinit`, p10k. Non-interactive tools (`ssh host <cmd>`, `mosh-server`, legacy `herdr --remote`) read `.zshenv` only; anything they need on `PATH` goes there.
+- `rex/` — the multiplexer in daily use: `init.lua` (`Ctrl-Space` prefix, Ctrl+Alt pane chords, floating popups) and themes. Linked whole to `~/.config/rex`.
 - `.tmux.conf` — `Ctrl-Space` prefix. `prefix + y` pops a per-directory Claude session named `claude-<md5-of-cwd>`. Windows auto-name to the directory basename; the robot glyph comes from tmux-agentbar, not from `automatic-rename-format`.
 - `ghostty/config` — Dracula-ish palette, IosevkaTerm Nerd Font with ligatures on. Linked into Ghostty's macOS Application Support path, which wins over the XDG one.
 - `cmux/settings.json` — tmux-style keybindings for [manaflow-ai/cmux](https://github.com/manaflow-ai/cmux).
@@ -71,10 +74,10 @@ Karabiner traps are in `AGENTS.md`.
 
 - `aerospace/` — float-by-default workspaces. Leader is `f18`, which Karabiner emits on a *tap* of right Command (hold stays Control). Tiling is opt-in per window.
 - `karabiner/` — the complex modification that produces that tap, plus the simple mods (`caps_lock` → `f19` for the EN/RU switch, `right_control` → `right_option`).
-- `hammerspoon/` — agents menu (every coding agent in herdr or tmux, click to jump), the AeroSpace mode HUD, the window finder, and the Keynote pause below. Keep-awake is Vorssaint's job.
+- `hammerspoon/` — agents menu (coding agents in tmux or legacy herdr, not yet Rex; click to jump), the AeroSpace mode HUD, the window finder, and the Keynote pause below. Keep-awake is Vorssaint's job.
 - `sketchybar/` — workspace pill. Hammerspoon reveals it.
 - `keyboard-layouts/` + `keyboard-layouts.sh` — the customized Birman EN/RU layouts, with backup, compare, and restore.
-- `herdr/config.toml` — terminal workspace manager for agents. Desktop banners inside herdr come from `gAmUssA/herdr-notify`, which `linkall.sh` installs by id. The plugin is not in this repo.
+- `herdr/config.toml` — legacy workspace manager, replaced by Rex. Desktop banners inside herdr come from `gAmUssA/herdr-notify`, which `linkall.sh` installs by id. The plugin is not in this repo.
 
 Agents:
 
@@ -218,7 +221,7 @@ macOS banner via `alerter` (iTerm icon on the left, Claude icon on the right).
 It does not write a terminal BEL. tmux-agentbar does that, once per window,
 when the aggregate status becomes `waiting` or `done`, and tmux marks that
 tab with `window-status-bell-style` (`visual-bell` is off, so the whole bar
-does not flash). Inside herdr the hook stays quiet while `gamussa.notify` is
+does not flash). Inside legacy herdr the hook stays quiet while `gamussa.notify` is
 enabled, because that plugin already raises the banner for every agent.
 
 Two things worth knowing if you're copying the banner onto macOS 26 (Tahoe):
@@ -239,7 +242,7 @@ The `.adoc` is in my writing repo.
   Session name is `claude-<md5-of-cwd>`, so the same directory always reattaches to the same Claude session.
 - Window names stay the directory basename. The robot glyph on a window that is running an agent is drawn by tmux-agentbar's window-status script, which walks the process tree (claude, copilot, aider, codex, gemini, and others).
 - `extended-keys always` plus `terminal-features 'xterm*:extkeys'` makes Shift+Enter work inside tmux, so Claude's "newline in prompt" behavior survives the multiplexer.
-- Prefix-free pane and workspace chords are Ctrl+Alt, shared with herdr. Alt belongs to the program in the pane. Change a binding in one, change it in the other, then update `tmux-help.md` and `tmux-shortcuts.md`.
+- Prefix-free pane and workspace chords are Ctrl+Alt, shared with Rex (and legacy herdr). Alt belongs to the program in the pane. Change a binding in one, change it in the others, then update `tmux-help.md` and `tmux-shortcuts.md`.
 
 ## The ligature trap
 
@@ -267,7 +270,7 @@ alias top='htop'             # htop on macOS does not need sudo
   A couple of OMZ snippets (`git`, `docker-compose`, `brew`) still come in lazily via `zinit snippet OMZP::*`.
 - **Mackup.** cfprefsd on Sonoma and later replaces symlinked plists, so the snapshot scripts above own app prefs. `linkall.sh` does not install or delete `~/.mackup.cfg`.
 - **`~/.claude/settings.local.json` as a global config.** See the Claude Code settings section.
-- **Terminal.app.** iTerm2 is the daily driver. Ghostty stays installed because a second terminal made the ligature problem diagnosable without restarting iTerm2.
+- **Terminal.app.** iTerm2 is still configured, and the workflow is moving to Rex. Ghostty stays installed because a second terminal made the ligature problem diagnosable without restarting iTerm2.
 - **Migration Assistant.** A clean install plus the runbook reproduces the environment without the accumulated cruft.
 
 ## License

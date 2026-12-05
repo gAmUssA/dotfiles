@@ -9,6 +9,9 @@ hardware: stations and institutions stay put (`DS9`, `Daystrom`), starships
 travel (`Voyager`), small craft attach to a parent (the iPad). Pick the name
 **before** step 6 — Tailscale derives its node name from the hostname.
 
+**Rex is the multiplexer.** herdr is legacy: its steps stay below, labelled, for
+machines that still have sessions in it.
+
 The repo's model, so the steps make sense:
 
 - **`linkall.sh`** — symlinks every config file from the repo into `$HOME`
@@ -41,6 +44,8 @@ several need a human physically at the machine:
 | Installing Rex (step 2) | A beta app downloaded by hand; there is no Homebrew cask |
 | TCC grants (Accessibility, Input Monitoring, Full Disk Access) | macOS refuses programmatic grants by design |
 | `sudo tailscale up` | Prints an auth URL to open |
+| Rex Tailscale sign-in (`rex server tailscale login`) | Sign-in link to open |
+| Screen Sharing, FileVault, automatic login | System Settings toggles; the last two are a security decision |
 | Keyboard layout activation after restore | Log out and back in, then verify EN/RU sources and real typing; the customized bundle itself is restored by script |
 | Accepting an SSH host key | The fingerprint must be **compared**, not accepted. See the verification ladder. |
 | Deciding what user data to copy | Judgment, and irreversible |
@@ -54,8 +59,8 @@ that read like something else entirely:
 
 1. 1Password SSH agent **before** any push or `ssh <host>`: the clone is public
    HTTPS and needs nothing, but every host in `.ssh/config` goes through the agent.
-2. herdr installed (step 2) **before** `linkall.sh` (step 3): linkall installs
-   the notify plugin and needs the binary.
+2. Legacy herdr only: install it (step 2) **before** `linkall.sh` (step 3), or
+   linkall silently skips its notify plugin.
 3. TCC grants **before** claiming the desktop environment works.
 4. Hostname set **before** `tailscale up`, or the node name is wrong.
 
@@ -293,9 +298,9 @@ brew bundle --file=~/projects/dotfiles/Brewfile
 Big list — grab a coffee. This lands the whole toolchain plus **mosh**,
 **tailscale**, tmux, sesh, etc.
 
-**herdr is NOT in the Brewfile** — it ships its own installer and lands in
-`~/.local/bin`, which is why the tracked `.zshenv` puts that directory on PATH.
-Install it separately, or steps 6 and 7 have no binary to run:
+**herdr (legacy) is NOT in the Brewfile** — skip it unless this machine still
+needs herdr sessions. It ships its own installer and lands in `~/.local/bin`,
+which is why the tracked `.zshenv` puts that directory on PATH:
 
 ```bash
 curl -fsSL https://herdr.dev/install.sh | sh
@@ -569,6 +574,24 @@ ln -sfn $V/models/ollama      ~/.ollama/models
 ln -sfn $V/models/huggingface ~/.cache/huggingface   # mlx-lm, HF downloads
 ```
 
+agent-bench's inferd keeps its weights under `~/.cache`; link those too:
+
+```bash
+mkdir -p $V/models/inferd ~/.cache/agent-bench/inferd
+ln -sfn $V/models/inferd ~/.cache/agent-bench/inferd/models   # only if not a real directory
+```
+
+Audit for weights that landed on the internal disk (`find` does not follow the
+links, so anything listed is really local):
+
+```bash
+/usr/bin/find ~ /Library /private/var -xdev -type f -size +50M \
+  \( -name '*.safetensors' -o -name '*.gguf' -o -name 'sha256-*' \) 2>/dev/null
+```
+
+`~/.omlx/cache` also shows up: it is oMLX's SSD state cache, not downloaded
+models. Its location is `ssd_cache_dir` in `~/.omlx/settings.json`.
+
 With the drive unplugged the links dangle and Ollama reports no models —
 that is the signal, not a bug. Measured on Daystrom (StudioStack + SN850X):
 ~5.7 GB/s sequential write, so a 20 GB model loads in seconds.
@@ -627,12 +650,19 @@ claude          # run once, authenticate.
 
 ---
 
-## 6. Always-on herdr host (DS9, Daystrom)
+## 6. Always-on host (DS9, Daystrom)
 
 For any machine that stays powered and serves sessions to the others — the Mac
 mini (`DS9`) and the Mac Studio (`Daystrom`). Skip this on laptops. Substitute
-the machine's own name for `ds9` throughout. See also the network project's
-herdr notes.
+the machine's own name for `ds9` throughout.
+
+### Network
+
+Use Ethernet, and reserve its address on the router **against the Ethernet MAC**,
+not the Wi-Fi one. Renew the lease once and check the address did not change.
+Never forward SSH or Screen Sharing on the public router.
+
+### Power, SSH and the hostname
 
 ```bash
 # Survive power loss, never sleep (display may sleep):
@@ -672,9 +702,63 @@ The `sed` tags the line with a comment. `op` returns the key bare, and an
 untagged `authorized_keys` is a wall of anonymous base64 you cannot revoke
 selectively later. Always append a comment naming the device.
 
-Interactive use — no LaunchAgent needed. Your first `herdr --remote ds9` after a
-reboot starts the server. (A LaunchAgent only matters for background/scheduled
-agents that must resume without you attaching; skip it for now.)
+### Screen Sharing
+
+*System Settings → General → Sharing → Screen Sharing*, for your user only.
+Connect by tailnet name, since `.local` is Bonjour and works only on the LAN:
+
+```bash
+open 'vnc://ds9.<tailnet>.ts.net'
+```
+
+Test it from the client you will travel with, before you need it.
+
+### Decide: does it come back from a reboot unattended?
+
+`pmset autorestart 1` powers the machine back on. It does not log anyone in.
+With **FileVault on**, a cold boot waits for someone to unlock it, and automatic
+login is unavailable. Pick one deliberately:
+
+| Choice | You get | You give up |
+|---|---|---|
+| FileVault on | Encrypted disk | Someone must unlock after every power cut |
+| FileVault off + automatic login | Unattended recovery, login-session jobs resume | Disk encryption behind your password, and a locked-by-default boot |
+
+```bash
+fdesetup status
+```
+
+Daystrom, checked 2026-12-04: FileVault on, no automatic login, so it does not
+recover unattended.
+
+### Rex server
+
+The Rex server keeps sessions alive without an open client. Turn on remote
+access in Rex's settings (step 3), or from a terminal opened by Rex:
+
+```bash
+rex server tailscale on --hostname ds9-rex   # one name per machine; the default is "rex"
+rex server tailscale login      # sign-in link, if the node is not enrolled yet
+rex server status               # shows the https://<node>.<tailnet>.ts.net address
+rex server tailscale pair       # QR code for Rex on another device
+```
+
+On the client, save it as a host and check it:
+
+```bash
+rex hosts add ds9 https://<node>.<tailnet>.ts.net
+rex hosts check
+rex -S ds9 ls                   # the host's sessions, not the laptop's
+```
+
+Pick the host before starting work, or the command runs on the laptop.
+
+`rex server tailscale on` is **runtime-only**: a restarted server goes back to
+its start flags. Check `rex server status` after any restart or reboot.
+
+The server runs as a per-user launchd job that Rex registers itself, with
+nothing in `~/Library/LaunchAgents`. Do not assume it returns after a reboot:
+test it (checklist below).
 
 ### Verification ladder
 
@@ -699,6 +783,15 @@ Current Daystrom host key: `SHA256:DseJ3XJsaLh7wHms0FvU9qQ1uGBag7xpccqWBc3+S1A`.
 It changes only if macOS is reinstalled — a mismatch otherwise is worth stopping
 for, not clearing with `ssh-keygen -R ds9`.
 
+For Rex, check rungs 1 and 2 below, then:
+
+```bash
+rex hosts check                          # the host is reachable
+rex -S ds9 ls                            # its sessions answer
+```
+
+Rungs 3 to 6 matter only for phone mosh and legacy herdr.
+
 ```bash
 tailscale status | grep ds9              # 1. on the tailnet at all
 ssh ds9 true && echo "ssh ok"            # 2. sshd + 1Password agent + Remote Login
@@ -713,9 +806,28 @@ non-interactive shell that reads `.zshenv` and never `.zshrc`, which is why both
 Homebrew and `~/.local/bin` must be on PATH there. If rung 4 fails but an
 interactive `ssh ds9` then `herdr` works, `.zshenv` is the file to fix.
 
+### Ready checklist
+
+A host is ready when each of these has been **observed**, not just configured:
+
+- [ ] SSH from a different network.
+- [ ] Screen Sharing by tailnet name from that network.
+- [ ] `rex -S <host> ls` from the laptop; close the client, confirm a running
+      task continued, reconnect.
+- [ ] A cold boot: note what needs a human, and whether the Rex server returns
+      without opening the app.
+- [ ] The first real run of each scheduled job, judged by its output.
+- [ ] A finished backup and a restored file (see [Backups](#backups)).
+- [ ] Free space checked (see [Disk hygiene](#disk-hygiene)).
+
 ---
 
 ## 7. Connect from Voyager / phone
+
+**With Rex:** add the host as in step 6, or scan `rex server tailscale pair`
+from Rex on the other device. The herdr paths below are legacy. They need no
+LaunchAgent for interactive use: the first `herdr --remote ds9` after a reboot
+starts the server.
 
 The tracked `.ssh/config` has a `ds9` block pinned to its tailnet IP
 (`100.124.8.59`), so both paths below work from anywhere on the tailnet:
@@ -824,6 +936,55 @@ reattach with the same command. Code lives on DS9; sync between machines is
 
 ---
 
+## Backups
+
+A configured destination, a finished backup, and a restorable file are three
+separate checks:
+
+```bash
+tmutil destinationinfo          # a destination exists
+tmutil latestbackup             # last finished backup; needs Full Disk Access
+```
+
+- Encrypt the destination (*System Settings → General → Time Machine*) and keep
+  the password somewhere other than this machine, such as 1Password.
+- Restore one file and compare its content. "Preparing" is not a backup.
+- Exclude what can be downloaded again, such as model weights (step 5).
+- Time Machine does not replace pushing: run the repo sweep above.
+- If you ran `sudo tmutil disable` for a cleanup, run `sudo tmutil enable`.
+
+---
+
+## Disk hygiene
+
+Nothing in this repo alerts on a full disk, so check by hand:
+
+```bash
+df -h /System/Volumes/Data
+/usr/bin/du -xhd1 ~ 2>/dev/null | sort -rh | head -15
+```
+
+What filled Daystrom (99% full, late November 2026):
+
+| Where | Cleanup |
+|---|---|
+| Agent round output inside repos (`.herd/out`) | Delete build intermediates and `.xcresult` bundles; keep reports you still need |
+| `~/Library/Developer/CoreSimulator/Devices` | `xcrun simctl delete unavailable`, then delete unused clones by ID |
+| `~/Library/Developer/Xcode/DerivedData` | Safe to delete; it rebuilds |
+| `~/.worktrees` | `git worktree remove`, after the checks below |
+| `~/Downloads`, model caches | Judgment; look first |
+
+For project build artifacts, `./clean_projects.sh` previews and `--apply` asks.
+
+Age alone does not show that a worktree or scratch directory is abandoned. Check
+for uncommitted and unpushed work, and for a running agent using it. Never sweep
+a shared temp directory with one `rm -rf`.
+
+If free space does not rise after a delete, local snapshots may be holding the
+blocks: see [Time Machine local snapshots](#time-machine-local-snapshots-hide-your-free-space).
+
+---
+
 ## Quick reference — the whole thing on a truly fresh Mac
 
 ```bash
@@ -834,7 +995,7 @@ brew install gh && gh auth login          # pick SSH
 mkdir -p ~/projects && git clone https://github.com/gAmUssA/dotfiles.git ~/projects/dotfiles
 cd ~/projects/dotfiles
 brew bundle --file=Brewfile
-curl -fsSL https://herdr.dev/install.sh | sh    # herdr is NOT in the Brewfile
+curl -fsSL https://herdr.dev/install.sh | sh    # legacy; only if still needed
 sh linkall.sh
 sh macos-defaults.sh && sh prefs-restore.sh
 exec zsh
@@ -848,8 +1009,10 @@ Then the parts no script can do, in this order:
    these are set.
 3. **Ilya Birman keyboard layout** — the custom bundle is restored by
    `prefs-restore.sh`; log out and back in, then verify both EN/RU sources.
-4. **Always-on host only** (step 6) — hostname, `tailscale up`, Remote Login,
-   `pmset`, then authorize the login key from the laptop.
+4. **Always-on host only** (step 6) — Ethernet reservation, hostname,
+   `tailscale up`, Remote Login, Screen Sharing, `pmset`, the FileVault
+   decision, Rex over the tailnet, authorize the login key from the laptop, then
+   walk the ready checklist.
 
 And if you are migrating rather than starting clean, read the top of this file
 first — `sudo tmutil disable`, and sweep for unpushed repos before erasing

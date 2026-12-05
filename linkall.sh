@@ -69,7 +69,7 @@ else
   ln -s ~/projects/dotfiles/rex ~/.config/rex
 fi
 
-# herdr — terminal workspace manager for AI agents (tmux-alike)
+# herdr (legacy, replaced by Rex) — config stays linked while sessions remain
 mkdir -p ~/.config/herdr
 rm -f ~/.config/herdr/config.toml
 ln -s ~/projects/dotfiles/herdr/config.toml ~/.config/herdr/config.toml

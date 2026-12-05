@@ -119,7 +119,7 @@ bound — AeroSpace calls it compatibility-only and it does nothing with the
 container normalization this config uses.*
 
 ### A first real setup
-Once the keys feel automatic, give workspaces fixed jobs — for example herdr on
+Once the keys feel automatic, give workspaces fixed jobs — for example Rex on
 1, browser on 2, editor on 3. After that, `▸ 1/2/3` is most of what you ever
 press, and everything else is occasional.
 
@@ -139,7 +139,7 @@ press, and everything else is occasional.
 ## Rules of the house
 
 - **No Alt bindings.** Alt belongs to the program in the pane (codex, editors).
-- **No Ctrl+Alt bindings.** That is tmux and herdr. AeroSpace takes keys before
+- **No Ctrl+Alt bindings.** That is tmux and Rex. AeroSpace takes keys before
   iTerm sees them, so a Ctrl+Alt binding here silently breaks pane navigation.
 - The leader exists so nothing is held **and** Shift stays free for the move
   variants. A four-modifier Hyper was tried first and dropped for both reasons.

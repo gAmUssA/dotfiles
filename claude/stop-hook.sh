@@ -16,7 +16,10 @@
 #        (2) focus the HOST terminal — AppleScript to the exact iTerm
 #            window/tab/pane via $ITERM_SESSION_ID
 #
-# No banner at all inside herdr — gamussa.notify (gAmUssA/herdr-notify,
+# Rex panes set neither HERDR_ENV nor ITERM_SESSION_ID: this hook raises the
+# banner there, without click routing.
+#
+# No banner at all inside legacy herdr — gamussa.notify (gAmUssA/herdr-notify,
 # installed by linkall.sh, not vendored here) raises its own there, for every
 # agent rather than only Claude. iTerm is the only terminal this routes to;
 # see the host block below.
