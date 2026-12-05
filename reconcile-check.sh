@@ -94,7 +94,7 @@ else
 fi
 
 # --------------------------------------------------------------------- herdr
-head2 "herdr"
+head2 "herdr (legacy)"
 if command -v herdr >/dev/null; then
   note "$(herdr --version)"
   plugins=$(herdr plugin list 2>/dev/null)
@@ -105,8 +105,7 @@ if command -v herdr >/dev/null; then
     drift=1
   fi
 else
-  note "herdr not on PATH — install before linkall.sh (it installs the plugin)"
-  drift=1
+  note "herdr not installed (legacy, optional)"
 fi
 
 # ------------------------------------------------------------------- verdict

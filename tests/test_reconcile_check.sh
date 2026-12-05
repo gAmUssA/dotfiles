@@ -103,6 +103,23 @@ STUB
     run_check
     [[ "$status" -eq 0 ]] || fail "missing: expected exit 0, got $status"
     has 'missing       ~/.config/rex' || fail "missing: not listed"
+
+    # Accepted: herdr is legacy, so a machine without it has no drift.
+    fresh_home noherdr
+    mv "$sandbox/bin/herdr" "$sandbox/herdr.off"
+    run_check
+    mv "$sandbox/herdr.off" "$sandbox/bin/herdr"
+    [[ "$status" -eq 0 ]] || fail "no herdr: expected exit 0, got $status"
+    has 'herdr not installed (legacy, optional)' || fail "no herdr: not noted"
+
+    # Rejected: herdr is installed but its notify plugin is not.
+    fresh_home noplugin
+    cp "$sandbox/bin/herdr" "$sandbox/herdr.keep"
+    printf '#!/bin/sh\nexit 0\n' >"$sandbox/bin/herdr"
+    run_check
+    cp "$sandbox/herdr.keep" "$sandbox/bin/herdr"
+    [[ "$status" -eq 1 ]] || fail "no plugin: expected exit 1, got $status"
+    has 'gamussa.notify MISSING' || fail "no plugin: not reported"
   }
 
   for shell in /bin/bash "$BASH"; do

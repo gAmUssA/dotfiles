@@ -1,5 +1,17 @@
 # Changelog
 
+## 2026-12-04
+
+- `SETUP-NEW-MACHINE.md` treats Rex as the multiplexer and herdr as legacy. The
+  always-on host step gains network, Screen Sharing, the FileVault versus
+  unattended reboot decision, Rex over the tailnet, and a ready checklist. New
+  Backups and Disk hygiene sections.
+- `AGENTS.md`, `README.md`, the AeroSpace and tmux help, and script comments
+  now describe Rex as current and herdr as legacy. `reconcile-check.sh` no
+  longer reports drift on a machine without herdr.
+- Step 5 links agent-bench's inferd weights to the model drive and adds an
+  audit command for weights on the internal disk.
+
 ## 2026-11-24
 
 - The benchmark moved to [gAmUssA/agent-bench](https://github.com/gAmUssA/agent-bench), results at

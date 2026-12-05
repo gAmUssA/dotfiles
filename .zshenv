@@ -2,7 +2,7 @@
 # .zshrc). Keeps Homebrew tools — notably mosh-server for incoming mosh
 # connections — on PATH when there's no login shell to run path_helper.
 #
-# ~/.local/bin is here for the same reason: herdr installs there (curl
+# ~/.local/bin is here for the same reason: legacy herdr installs there (curl
 # install.sh, not Homebrew), and `herdr --remote <host>` starts the remote
 # server over `ssh -T`, which is non-interactive and never reads .zshrc. The
 # .zshrc copy of this line only covers interactive shells. `typeset -U path`

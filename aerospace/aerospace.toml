@@ -4,9 +4,9 @@
 #
 # ── MODIFIER LAYERS (read before adding a binding) ───────────────────────────
 #   Alt          belongs to the program in the pane (codex, editors). Never bind.
-#   Ctrl+Alt     tmux + herdr pane/tab/workspace navigation. Never bind here:
+#   Ctrl+Alt     tmux + Rex pane/tab/session navigation. Never bind here:
 #                AeroSpace grabs keys at the OS level, BEFORE iTerm sees them,
-#                so a ctrl-alt binding here silently breaks tmux/herdr nav.
+#                so a ctrl-alt binding here silently breaks tmux/Rex nav.
 #   f18 leader   AeroSpace. A TAP of right Command (Karabiner) enters AERO mode,
 #                where bare keys act; see [mode.main.binding] below.
 #

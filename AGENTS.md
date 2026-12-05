@@ -95,7 +95,20 @@ symlinks. Use `prefs-backup.sh` (`defaults export` / `import`) instead.
   `plutil -remove`: plutil reads `.` as a keypath separator and silently no-ops.
 - A running app overwrites its prefs on quit, so quit it before `defaults write`.
 
-## Keybindings: tmux and herdr must agree
+## Rex is the multiplexer; herdr is legacy
+
+New docs and tooling are Rex-first. herdr config and scripts stay until its
+sessions are gone; label them legacy and do not extend them.
+
+- Config is `rex/`, linked whole to `~/.config/rex`. `rex keymap` shows what
+  each key does and where it is bound; `rex config check` validates.
+- The `rex` CLI is on PATH only in terminals Rex opens (`REX_BIN_DIR`).
+- Rex panes set `REX_*` but neither `HERDR_ENV` nor `ITERM_SESSION_ID`, so
+  `claude/stop-hook.sh` raises its own banner there and a click does not route
+  back to the pane.
+- Not covered for Rex yet: the Hammerspoon agents menu (herdr and tmux only).
+
+## Keybindings: tmux, Rex and herdr must agree
 
 - **No Alt-based direct (prefix-free) chords.** The multiplexer swallows them
   before the pane's program sees them, which is why `alt+up` was unreachable in
@@ -103,7 +116,8 @@ symlinks. Use `prefs-backup.sh` (`defaults export` / `import`) instead.
 - Prefix-free bindings live on **ctrl+alt** — the one modifier family terminals
   and desktops leave alone. Prefer letters over arrows, and avoid `ctrl+alt+[`:
   `ctrl+[` is Escape.
-- Change a binding in one, change it in the other. Then update **both**
+- Change a binding in tmux, change it in `rex/init.lua` too (and in herdr while
+  it is still in use). Then update **both**
   `tmux-help.md` (the `prefix + ?` popup) and `tmux-shortcuts.md`.
 - `tmux source-file` does **not** remove bindings deleted from the config —
   `unbind -n <key>` explicitly, or the old chord lingers in the running server.
@@ -116,7 +130,7 @@ an inner one ever sees it. Each modifier family has exactly one owner:
 | Family | Owner | Why |
 |---|---|---|
 | **Alt** | the program in the pane (codex, editors) | multiplexers swallowed it before |
-| **Ctrl+Alt** | tmux + herdr (panes, tabs, workspaces) | terminals and desktops leave it free |
+| **Ctrl+Alt** | tmux + Rex, legacy herdr (panes, tabs, sessions) | terminals and desktops leave it free |
 | **f18 leader** (tap right Command) | AeroSpace (`aerospace/aerospace.toml`) | OS-level WM — must not touch Ctrl+Alt |
 
 AeroSpace uses a **leader**, not a held modifier: Karabiner turns a *tap* of
@@ -167,7 +181,7 @@ before complex rules run. Do not route a modifier through Caps or language
 switching gets a hold-timeout delay.
 
 AeroSpace grabs keys at the OS level, before iTerm. A Ctrl+Alt binding there
-silently breaks tmux/herdr navigation even though every config file looks fine.
+silently breaks tmux/Rex navigation even though every config file looks fine.
 
 AeroSpace runs **float-by-default**: auto-tiling was tried and rejected, so
 windows stay where they are put and tiling is opt-in per window. Raycast keeps
@@ -176,7 +190,7 @@ display-to-display moves. Do not "fix" the float rule into tiling — it is the
 deliberate choice, recorded after two keymap rewrites that missed the real
 problem.
 
-## herdr
+## herdr (legacy)
 
 - One server **per session**: default plus each named session. `herdr server
   reload-config` only talks to the default socket — reload named ones with
