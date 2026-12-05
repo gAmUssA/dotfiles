@@ -27,7 +27,8 @@
   the agent-state script no longer exists, so its SessionStart hook would have
   errored in every new session.
 - `claude/stop-hook.sh` no longer stays quiet for herdr's notify plugin, and
-  the Hammerspoon agents menu lists tmux agents only.
+  the Hammerspoon agents menu drops its herdr source (it now reads Rex; see
+  the entry above).
 - `SETUP-NEW-MACHINE.md`: connecting from a phone is now `mosh ds9` → `tmux`
   (or Rex's own pairing) instead of `herdr`. `AGENTS.md`, `README.md` and
   config comments stop describing herdr.
