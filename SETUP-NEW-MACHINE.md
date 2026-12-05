@@ -19,7 +19,7 @@ The repo's model, so the steps make sense:
   Claude Code settings, …).
 - **`Brewfile`** — every package/app, installed by `brew bundle`.
 - **`prefs-restore.sh`** — GUI app preferences (Bartender, PopClip, iStat, …).
-- **`macos-defaults.sh`** — 56 system settings (Dock, Finder, keyboard, …).
+- **`macos-defaults.sh`** — system settings (Dock, Finder, keyboard, …).
 - Deliberately **NOT in git**: kube/docker credentials, Apple signing keys
   (see [SETUP-SIGNING-KEYS.md](SETUP-SIGNING-KEYS.md)). Those are per-machine
   on purpose. Claude Code has no per-machine global settings file — see AGENTS.md.
@@ -381,7 +381,7 @@ cannot set either one.
 ## 4. System settings + GUI app prefs (optional but nice)
 
 ```bash
-sh macos-defaults.sh      # Dock, Finder, keyboard, mouse, hot corners — 64 settings
+sh macos-defaults.sh      # Dock, Finder, keyboard, mouse, hot corners
 sh prefs-restore.sh       # Bartender, PopClip, iStat Menus, Rex (quit it first), etc.
 ```
 
@@ -436,7 +436,7 @@ anything else; see `AGENTS.md`.
 
 ### Fonts — the Brewfile covers the coding ones, not the slide ones
 
-42 font casks are in the Brewfile, including `font-iosevka-term-nerd-font`,
+43 font casks are in the Brewfile, including `font-iosevka-term-nerd-font`,
 which is what `ghostty/config` actually sets. `brew bundle` restores all of
 them.
 
@@ -929,7 +929,7 @@ What filled Daystrom (99% full, late November 2026):
 
 | Where | Cleanup |
 |---|---|
-| Agent round output inside repos (`.herd/out`) | Delete build intermediates and `.xcresult` bundles; keep reports you still need |
+| Agent round output: `~/.rex-team` (Rex team rounds), and `.herd/` inside repos left by herdr rounds before it was retired | Delete build intermediates and `.xcresult` bundles; keep reports you still need. `.herd/` has no further use |
 | `~/Library/Developer/CoreSimulator/Devices` | `xcrun simctl delete unavailable`, then delete unused clones by ID |
 | `~/Library/Developer/Xcode/DerivedData` | Safe to delete; it rebuilds |
 | `~/.worktrees` | `git worktree remove`, after the checks below |
@@ -964,12 +964,15 @@ exec zsh
 Then the parts no script can do, in this order:
 
 1. **1Password** — sign in, enable the SSH agent (Settings → Developer).
-2. **TCC grants** — Accessibility for AeroSpace and Hammerspoon, Input
+2. **Rex** — install the beta app by hand (step 2; there is no cask) and launch
+   it only after `linkall.sh`. Turn on its Remote Control setting, which the
+   Hammerspoon agents menu needs to jump to a pane.
+3. **TCC grants** — Accessibility for AeroSpace and Hammerspoon, Input
    Monitoring for both Karabiner binaries. Nothing keyboard-related works until
    these are set.
-3. **Ilya Birman keyboard layout** — the custom bundle is restored by
+4. **Ilya Birman keyboard layout** — the custom bundle is restored by
    `prefs-restore.sh`; log out and back in, then verify both EN/RU sources.
-4. **Always-on host only** (step 6) — Ethernet reservation, hostname,
+5. **Always-on host only** (step 6) — Ethernet reservation, hostname,
    `tailscale up`, Remote Login, Screen Sharing, `pmset`, the FileVault
    decision, Rex over the tailnet, authorize the login key from the laptop, then
    walk the ready checklist.
