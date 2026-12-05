@@ -93,21 +93,6 @@ else
   note "brew not on PATH"
 fi
 
-# --------------------------------------------------------------------- herdr
-head2 "herdr (legacy)"
-if command -v herdr >/dev/null; then
-  note "$(herdr --version)"
-  plugins=$(herdr plugin list 2>/dev/null)
-  if printf '%s' "$plugins" | grep -q 'gamussa.notify'; then
-    note "gamussa.notify present"
-  else
-    note "gamussa.notify MISSING — linkall.sh installs it; needs the server running"
-    drift=1
-  fi
-else
-  note "herdr not installed (legacy, optional)"
-fi
-
 # ------------------------------------------------------------------- verdict
 head2 "Verdict"
 if [ "$drift" -eq 0 ]; then

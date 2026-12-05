@@ -69,16 +69,6 @@
     ],
     "SessionStart": [
       {
-        "matcher": "^(startup|resume|clear|compact|fork)$",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "bash \"$HOME/.claude/hooks/herdr-agent-state.sh\" session",
-            "timeout": 10
-          }
-        ]
-      },
-      {
         "hooks": [
           {
             "type": "command",
@@ -92,16 +82,6 @@
           {
             "type": "command",
             "command": "~/projects/dotfiles/tmux-agentbar/scripts/agentbar-report.sh idle"
-          }
-        ]
-      },
-      {
-        "matcher": "*",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "~/projects/dotfiles/herdr-model-report.sh claude",
-            "timeout": 5
           }
         ]
       },
@@ -203,15 +183,6 @@
           {
             "type": "command",
             "command": "~/projects/dotfiles/tmux-agentbar/scripts/agentbar-report.sh done"
-          }
-        ]
-      },
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "~/projects/dotfiles/herdr-model-report.sh claude",
-            "timeout": 5
           }
         ]
       },
@@ -389,10 +360,36 @@
   "outputStyle": "Concise",
   "modelSettings": {
     "claude-opus-5": {
-      "effortLevel": "medium"
+      "effortLevel": "medium",
+      "autoCompactWindow": 1000000
     },
     "claude-opus-5-5": {
-      "effortLevel": "high"
+      "effortLevel": "high",
+      "autoCompactWindow": 1000000
+    },
+    "claude-fable-5-2": {
+      "autoCompactWindow": 1000000
+    },
+    "claude-sonnet-5-5": {
+      "autoCompactWindow": 1000000
+    },
+    "claude-haiku-5-5": {
+      "autoCompactWindow": 1000000
+    },
+    "claude-fable-5-1": {
+      "autoCompactWindow": 1000000
+    },
+    "claude-sonnet-5": {
+      "autoCompactWindow": 1000000
+    },
+    "claude-fable-5": {
+      "autoCompactWindow": 1000000
+    },
+    "claude-opus-4-8": {
+      "autoCompactWindow": 1000000
+    },
+    "claude-opus-4-7": {
+      "autoCompactWindow": 1000000
     }
   },
   "pluginConfigs": {
@@ -442,7 +439,7 @@
       "**Protected deployment namespaces / environments**: None configured — fall back to the Sensitive remote targets heuristic",
       "**Protected IaC scopes**: IAM, RBAC, networking, quota, and node-pool resources; anything whose name or tag carries `prod` or `production` as a whole word or name segment",
       "### User-specific",
-      "**Primary use of Claude Code**: personal/hobby software development — maintaining macOS dotfiles and tooling (zsh, tmux, herdr, AeroSpace, Karabiner, Hammerspoon, Ghostty, iTerm2, Homebrew, and the shared agent status line) in this repo",
+      "**Primary use of Claude Code**: personal/hobby software development — maintaining macOS dotfiles and tooling (zsh, tmux, Rex, AeroSpace, Karabiner, Hammerspoon, Ghostty, iTerm2, Homebrew, and the shared agent status line) in this repo",
       "**Trusted repo**: ~/projects/dotfiles with remote github.com/gAmUssA/dotfiles. This repo is PUBLIC: only its own work is OK to commit or push there; content ported, repointed, or first read from outside this session's repo is not its own work, whoever directed the port. Secrets and sensitive data (personal & entrusted) are never cleared into any repo by its visibility — in particular, shell history contents and CloudTabs.db contents must never land in this public repo. ~/.claude/settings.local.json is not a global settings file (Claude Code reads it only when cwd is $HOME); do not copy it into the repo and do not park hooks there",
       "**Org-specific CLIs**: None configured — heavy tools seen (brew 90×/12×, mas, pipx, uv, tmutil, mackup, tailscale) are all standard macOS/homebrew tooling, not org-internal CLIs"
     ]

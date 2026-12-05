@@ -36,3 +36,39 @@ Hammerspoon Accessibility access. Validate those as follows:
 `linkall.sh` installs the module's symlink on new machines. On an existing
 machine, create only the missing `~/.hammerspoon/keynote_aerospace.lua` symlink
 to this module, then reload Hammerspoon; a full relink is unnecessary.
+
+# Agents menu
+
+`agents.lua` puts a 🤖 menu in the menu bar listing every coding agent in a
+Rex pane, grouped by session, with the status the agent reports (◐ working,
+❗ blocked, ✓ done, · idle) and its message. Clicking an agent jumps to its
+pane; clicking a session header, or a tab under **Sessions**, jumps there.
+
+It reads Rex through two scripts in `rex/scripts/` (linked with the rest of
+`rex/` to `~/.config/rex`), each run with `rex do`:
+
+- `agents-list.lua` returns every terminal pane's foreground process, status
+  records and title in one call. Try it by hand with
+  `rex do ~/.config/rex/scripts/agents-list.lua --json`.
+- `agents-focus.lua session_id=… block_id=…` focuses the pane and switches
+  the Rex app to its session. That switch is a client action, so Rex's
+  **Remote Control** setting must be on.
+
+## Validation
+
+Run `bash tests/test_agents_menu.sh` for the tests that decide which pane is an
+agent and build the menu. The Rex scripts and the Hammerspoon glue fall under
+the platform-bound testing carve-out: they need a running Rex server and app
+and a macOS GUI session. Validate them as follows:
+
+1. With agents running in two Rex sessions, open the menu. Each agent appears
+   under its session with its status icon; the title counts them and shows ❗
+   while any agent is blocked.
+2. Click an agent in a session other than the one on screen. Rex comes to the
+   front showing that session, with the agent's tab active and its pane
+   focused.
+3. Under **Sessions**, pick a tab. Rex switches to it.
+4. Turn off Remote Control in Rex and click an agent. Expect an alert naming
+   the refusal, and no switch. Turn it back on.
+5. Quit the Rex server (only on a machine where nothing is running in it).
+   The menu shows "Rex: …" instead of agents, and no server starts.

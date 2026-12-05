@@ -9,13 +9,13 @@ hardware: stations and institutions stay put (`DS9`, `Daystrom`), starships
 travel (`Voyager`), small craft attach to a parent (the iPad). Pick the name
 **before** step 6 — Tailscale derives its node name from the hostname.
 
-**Rex is the multiplexer.** herdr is legacy: its steps stay below, labelled, for
-machines that still have sessions in it.
+**Rex is the multiplexer.** herdr was retired in December 2026; nothing here
+installs or links it any more.
 
 The repo's model, so the steps make sense:
 
 - **`linkall.sh`** — symlinks every config file from the repo into `$HOME`
-  (`.zshrc`, `.gitconfig`, `.ssh/config`, ghostty, cmux, Rex, **herdr**, sesh,
+  (`.zshrc`, `.gitconfig`, `.ssh/config`, ghostty, cmux, **Rex**, sesh,
   Claude Code settings, …).
 - **`Brewfile`** — every package/app, installed by `brew bundle`.
 - **`prefs-restore.sh`** — GUI app preferences (Bartender, PopClip, iStat, …).
@@ -59,10 +59,8 @@ that read like something else entirely:
 
 1. 1Password SSH agent **before** any push or `ssh <host>`: the clone is public
    HTTPS and needs nothing, but every host in `.ssh/config` goes through the agent.
-2. Legacy herdr only: install it (step 2) **before** `linkall.sh` (step 3), or
-   linkall silently skips its notify plugin.
-3. TCC grants **before** claiming the desktop environment works.
-4. Hostname set **before** `tailscale up`, or the node name is wrong.
+2. TCC grants **before** claiming the desktop environment works.
+3. Hostname set **before** `tailscale up`, or the node name is wrong.
 
 **Report honestly.** `brew bundle` partially failing, a cask needing a password,
 a TCC grant not yet made — say so with the output. A setup reported as complete
@@ -94,8 +92,8 @@ cd ~/projects/dotfiles && git pull --ff-only
 ```
 
 It reports repo state (behind/ahead/dirty), every expected link as
-`OK / REGULAR FILE / REAL DIRECTORY / WRONG TARGET / missing`, Brewfile gaps,
-and whether the herdr notify plugin is installed. A `REGULAR FILE` or
+`OK / REGULAR FILE / REAL DIRECTORY / WRONG TARGET / missing`, and Brewfile
+gaps. A `REGULAR FILE` or
 `REAL DIRECTORY` line is the dangerous case: it holds changes the repo has
 never seen.
 
@@ -298,32 +296,7 @@ brew bundle --file=~/projects/dotfiles/Brewfile
 Big list — grab a coffee. This lands the whole toolchain plus **mosh**,
 **tailscale**, tmux, sesh, etc.
 
-**herdr (legacy) is NOT in the Brewfile** — skip it unless this machine still
-needs herdr sessions. It ships its own installer and lands in `~/.local/bin`,
-which is why the tracked `.zshenv` puts that directory on PATH:
-
-```bash
-curl -fsSL https://herdr.dev/install.sh | sh
-herdr --version
-herdr integration install claude   # agent state + native session restore
-```
-
-The notification plugin is **not in this repo** — it lives at
-`gAmUssA/herdr-notify`. `linkall.sh` installs it in step 3
-(`herdr plugin install gAmUssA/herdr-notify --yes`), but that needs the herdr
-binary to already exist, which is why herdr is installed here in step 2 and not
-later. It runs server-side, so it fires while you are detached, and
-`claude/stop-hook.sh` suppresses its own banner only when the plugin is enabled
-— exactly one banner per turn. After step 3, verify:
-
-```bash
-herdr plugin list                   # expect gamussa.notify, enabled
-```
-
-For plugin development, clone the repo and `herdr plugin link <checkout>`
-instead. Edit it there, never a second copy in this repo.
-
-**Rex is NOT in the Brewfile either**, and it is a manual step. It is a beta
+**Rex is NOT in the Brewfile**, and it is a manual step. It is a beta
 terminal and multiplexer from Superlogical
 ([installation](https://www.superlogical.com/rex/docs/installation)). The Mac
 app comes from the tester download and updates itself after that. There is no
@@ -358,7 +331,7 @@ sh linkall.sh
 
 Safe to re-run — it `rm -f`s each target before re-linking, so no "file exists"
 spam and no accidental no-ops. Brings over `.zshrc`, `.gitconfig`, **`.ssh/config`**
-(including the `unifi` and `qnap` host blocks), ghostty, cmux, Rex, herdr, sesh,
+(including the `unifi` and `qnap` host blocks), ghostty, cmux, Rex, sesh,
 and Claude Code `settings.json`.
 
 Then start a fresh shell (or `exec zsh`) so p10k + plugins load.
@@ -400,7 +373,7 @@ turn it on per machine in Rex's settings.
 Set these by hand if the snapshot does not already carry them. In *Settings →
 Terminal → Selection*, turn on **Copy on selection** and **Play animation on
 copy**, which flashes the selection to confirm each copy. That covers
-copy-on-select, which herdr shows with a small "copied" notice. `init.lua`
+copy-on-select with a visible confirmation. `init.lua`
 cannot set either one.
 
 ---
@@ -507,6 +480,10 @@ script can make for you. Skip these and every keybinding is silently dead:
 | Karabiner-Elements | **Input Monitoring** (both `karabiner_grabber` and `karabiner_observer`) | remapping keys at all |
 | Hammerspoon | **Accessibility** | the AeroSpace HUD overlay |
 
+The Hammerspoon agents menu jumps to a Rex pane through a Rex client action,
+which needs Rex's **Remote Control** setting (off by default). Without it the
+menu still lists agents, and a click shows an alert instead of switching.
+
 Then launch each once so it registers, and confirm the layer stack works:
 
 ```bash
@@ -517,9 +494,9 @@ aerospace list-modes --current             # expect "aero" — proves f18 arrive
 
 The modifier layers, and why each belongs to exactly one owner, are in
 `AGENTS.md`. The short version: **Alt** belongs to the program in the pane,
-**Ctrl+Alt** to tmux/herdr, and the **f18 leader** (tap right Command) to
+**Ctrl+Alt** to tmux/Rex, and the **f18 leader** (tap right Command) to
 AeroSpace. AeroSpace grabs keys at the OS level before iTerm sees them, so a
-stray Ctrl+Alt binding there breaks herdr navigation with every config file
+stray Ctrl+Alt binding there breaks tmux/Rex navigation with every config file
 still looking correct.
 
 AeroSpace runs **float-by-default** on purpose — auto-tiling was tried and
@@ -790,21 +767,19 @@ rex hosts check                          # the host is reachable
 rex -S ds9 ls                            # its sessions answer
 ```
 
-Rungs 3 to 6 matter only for phone mosh and legacy herdr.
+Rungs 3 and 4 matter only for phone mosh.
 
 ```bash
 tailscale status | grep ds9              # 1. on the tailnet at all
 ssh ds9 true && echo "ssh ok"            # 2. sshd + 1Password agent + Remote Login
 ssh ds9 'command -v mosh-server'         # 3. .zshenv PATH in a NON-interactive shell
-ssh ds9 'command -v herdr'               # 4. same, for ~/.local/bin — gates --remote
-mosh ds9 -- true && echo "mosh ok"       # 5. UDP 60000-61000 reachable
-herdr --remote ds9 --session scratch     # 6. the real thing
+mosh ds9 -- true && echo "mosh ok"       # 4. UDP 60000-61000 reachable
 ```
 
-Rungs 3 and 4 are the ones that actually bite: `ssh ds9 <cmd>` is a
-non-interactive shell that reads `.zshenv` and never `.zshrc`, which is why both
-Homebrew and `~/.local/bin` must be on PATH there. If rung 4 fails but an
-interactive `ssh ds9` then `herdr` works, `.zshenv` is the file to fix.
+Rung 3 is the one that actually bites: `ssh ds9 <cmd>` is a non-interactive
+shell that reads `.zshenv` and never `.zshrc`, which is why Homebrew must be on
+PATH there. If rung 3 fails but an interactive `ssh ds9` finds `mosh-server`,
+`.zshenv` is the file to fix.
 
 ### Ready checklist
 
@@ -825,28 +800,15 @@ A host is ready when each of these has been **observed**, not just configured:
 ## 7. Connect from Voyager / phone
 
 **With Rex:** add the host as in step 6, or scan `rex server tailscale pair`
-from Rex on the other device. The herdr paths below are legacy. They need no
-LaunchAgent for interactive use: the first `herdr --remote ds9` after a reboot
-starts the server.
+from Rex on the other device. Sessions on the host keep running while no client
+is attached.
 
-The tracked `.ssh/config` has a `ds9` block pinned to its tailnet IP
-(`100.124.8.59`), so both paths below work from anywhere on the tailnet:
-
-```bash
-# From a laptop — thin local client, bridges the LOCAL clipboard (incl. image paste):
-herdr --remote ds9 --session scratch
-
-# From iPhone/iPad: Tailscale app + Blink/Moshi → mosh ds9 → run `herdr`.
-```
-
-Pick the path deliberately — they are not interchangeable:
-
-- **`herdr --remote ds9`** runs an SSH bridge (TCP), so it cannot ride mosh, but
-  it is the only path that bridges your local desktop clipboard into the session.
-- **`mosh ds9` then `herdr`** survives WiFi drops, sleep, and IP changes, and
-  gives instant local echo — but herdr runs entirely on DS9 and cannot see the
-  laptop's clipboard. Use OSC 52 for copy-out. Mosh keeps no scrollback of its
-  own; herdr supplies it, which is exactly why you run herdr inside mosh.
+**Without Rex** (a phone terminal such as Blink or Moshi): Tailscale app →
+`mosh ds9` → `tmux` (or `sesh`). The tracked `.ssh/config` has a `ds9` block
+pinned to its tailnet IP (`100.124.8.59`), so this works from anywhere on the
+tailnet. Mosh survives WiFi drops, sleep, and IP changes, and gives instant
+local echo, but keeps no scrollback of its own; tmux supplies it, which is why
+you run tmux inside mosh. Use OSC 52 for copy-out.
 
 Mosh needs UDP 60000–61000, which hotel/café NAT routinely blocks — connecting
 over the tailnet address sidesteps that and survives DS9 changing networks.
@@ -924,15 +886,14 @@ Moshi.
 
 Losing the iPad then costs one line in `authorized_keys`, and the Mac key is
 untouched. Full sequence on iOS: Tailscale connected → Moshi with the imported
-key → `mosh ds9` → `herdr`.
+key → `mosh ds9` → `tmux`.
 
 This is also why `.zshenv` (not `.zshrc`) carries the PATH: `mosh ds9` starts
 `mosh-server` through a non-interactive shell that never reads `.zshrc`.
 
-Detach with `ctrl+space q` (the tracked `herdr/config.toml` sets
-`prefix = "ctrl+space"` to match tmux — **not** herdr's stock `ctrl+b`);
-reattach with the same command. Code lives on DS9; sync between machines is
-**git only** — never iCloud/Drive for working trees.
+Detach with `ctrl+space d` (the tracked `.tmux.conf` sets the prefix to
+`ctrl+space`); reattach with `tmux attach`. Code lives on DS9; sync between
+machines is **git only** — never iCloud/Drive for working trees.
 
 ---
 
@@ -995,7 +956,6 @@ brew install gh && gh auth login          # pick SSH
 mkdir -p ~/projects && git clone https://github.com/gAmUssA/dotfiles.git ~/projects/dotfiles
 cd ~/projects/dotfiles
 brew bundle --file=Brewfile
-curl -fsSL https://herdr.dev/install.sh | sh    # legacy; only if still needed
 sh linkall.sh
 sh macos-defaults.sh && sh prefs-restore.sh
 exec zsh

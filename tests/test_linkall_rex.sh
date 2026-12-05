@@ -5,7 +5,7 @@
 # projects/dotfiles holding a copy of linkall.sh and an empty rex/, so nothing
 # linkall.sh does can write through a link into this checkout. Commands with
 # effects outside HOME (git config, launchctl) are stubbed, and PATH holds only
-# the stubs and the system directories, so agent CLIs, herdr, brew and pipx are
+# the stubs and the system directories, so agent CLIs, brew and pipx are
 # absent and their blocks skip.
 set -euo pipefail
 

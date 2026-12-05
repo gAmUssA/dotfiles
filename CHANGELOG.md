@@ -1,5 +1,38 @@
 # Changelog
 
+## 2026-12-05
+
+- The Hammerspoon agents menu reads Rex instead of tmux. One
+  `rex do rex/scripts/agents-list.lua` call per refresh returns every pane,
+  its foreground process and the status the agent reports itself (working,
+  blocked, done, idle, with its message), replacing three `ps` walks and a
+  ppid climb to a tmux tty. Rows are grouped by session; a click runs
+  `rex/scripts/agents-focus.lua`, which focuses the pane, switches the Rex
+  app to its session (a client action, so Rex's Remote Control must be on)
+  and raises Rex. A Sessions submenu jumps to any tab. A status record whose
+  owner pid is not the pane's foreground program is ignored as a leftover.
+  Copilot reports no status and runs under node; Rex's `script` field names
+  it, so no `ps` call is needed. A `ps` lookup was tried first and missed it:
+  `hs.json` decodes pids as floats, so the `"81763"` key never matched
+  `"81763.0"`. Refresh passes `--autostart=false` so the menu never starts a
+  Rex server. tmux agents (phone sessions) are no longer listed.
+- herdr is gone. Its live sessions moved to Rex and the binary was
+  uninstalled, so `herdr/config.toml`, `herdr-dev.sh` (and the `hdev` alias),
+  `herdr-reconnect.py`, `herdr-model-report.sh` and `herdr-plugins/` are
+  deleted. `linkall.sh` no longer links herdr's config or installs its plugin
+  and agent integrations, and it removes the dangling `~/.config/herdr`
+  config link on machines that still have one. `reconcile-check.sh` drops its
+  herdr section.
+- `claude/settings.json` loses the herdr agent-state and model-report hooks;
+  the agent-state script no longer exists, so its SessionStart hook would have
+  errored in every new session.
+- `claude/stop-hook.sh` no longer stays quiet for herdr's notify plugin, and
+  the Hammerspoon agents menu drops its herdr source (it now reads Rex; see
+  the entry above).
+- `SETUP-NEW-MACHINE.md`: connecting from a phone is now `mosh ds9` → `tmux`
+  (or Rex's own pairing) instead of `herdr`. `AGENTS.md`, `README.md` and
+  config comments stop describing herdr.
+
 ## 2026-12-04
 
 - `SETUP-NEW-MACHINE.md` treats Rex as the multiplexer and herdr as legacy. The

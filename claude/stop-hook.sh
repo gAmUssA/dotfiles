@@ -16,13 +16,9 @@
 #        (2) focus the HOST terminal — AppleScript to the exact iTerm
 #            window/tab/pane via $ITERM_SESSION_ID
 #
-# Rex panes set neither HERDR_ENV nor ITERM_SESSION_ID: this hook raises the
-# banner there, without click routing.
-#
-# No banner at all inside legacy herdr — gamussa.notify (gAmUssA/herdr-notify,
-# installed by linkall.sh, not vendored here) raises its own there, for every
-# agent rather than only Claude. iTerm is the only terminal this routes to;
-# see the host block below.
+# Rex panes do not set ITERM_SESSION_ID: this hook raises the banner there,
+# without click routing. iTerm is the only terminal this routes to; see the
+# host block below.
 #
 # Terminal BEL is emitted by tmux-agentbar's `done` report (runs as a sibling
 # hook in settings.json), so this script deliberately does NOT write \a — that
@@ -46,49 +42,10 @@ ALERTER="${CLAUDE_STOP_HOOK_ALERTER:-/opt/homebrew/bin/alerter}"
 ICONS="$HOME/projects/dotfiles/iterm2-icons"
 CONTENT_IMAGE="$ICONS/claude.png"
 
-# --- Who owns the desktop banner? -------------------------------------------
-#
-# Exactly one layer may raise a banner per turn, or you get duplicates.
-#
-# Inside herdr, herdr owns it: it already tracks agent state for the sidebar
-# and raises its own notification (`[ui.toast] delivery` in herdr/config.toml),
-# and unlike this hook it is agent-agnostic — it covers codex and grok too, not
-# just Claude. So bail out here rather than double-ringing. herdr sets
-# HERDR_ENV=1 in every pane it owns.
-#
-# Everywhere else (bare terminal, or tmux) this hook owns the banner.
-if [[ -n "${HERDR_ENV:-}" ]]; then
-  # ...but ONLY if the herdr-side notifier is actually live. Do not treat
-  # herdr's built-in [ui.toast] as the fallback: it requires an attached,
-  # foreground client — `herdr notification show` answers
-  # {"shown":false,"reason":"no_foreground_client"} when detached — so on an
-  # always-on host, blanket suppression here means a finished turn announces
-  # itself to nobody. That is worse than a duplicate banner.
-  #
-  # gamussa.notify (gAmUssA/herdr-notify) runs server-side and has no such
-  # gate, so it is the one thing that makes suppression safe. If it is
-  # not installed or not enabled, fall through and notify from here.
-  _herdr="${HERDR_BIN_PATH:-$HOME/.local/bin/herdr}"
-  if [[ -x "$_herdr" ]] && "$_herdr" plugin list --plugin gamussa.notify --json 2>/dev/null \
-       | grep -q '"enabled": *true'; then
-    # Logged so CLAUDE_STOP_HOOK_DEBUG can tell "suppressed here" apart from
-    # "hook never fired" — otherwise both look identical (an empty log).
-    if [[ -n "${CLAUDE_STOP_HOOK_DEBUG:-}" ]]; then
-      printf '[%s] stop-hook suppressed (HERDR_ENV=%s; gamussa.notify plugin owns the banner)\n' \
-        "$(date '+%FT%T')" "$HERDR_ENV" >> /tmp/claude-stop-hook.log
-    fi
-    exit 0
-  fi
-  if [[ -n "${CLAUDE_STOP_HOOK_DEBUG:-}" ]]; then
-    printf '[%s] in herdr but gamussa.notify inactive — notifying from the hook\n' \
-      "$(date '+%FT%T')" >> /tmp/claude-stop-hook.log
-  fi
-fi
-
 # --- Host terminal: iTerm only ----------------------------------------------
 #
 # Deliberately iTerm-only. Everything that raises a window here runs in iTerm —
-# Claude in tmux, and herdr in its own iTerm window — and iTerm is the only
+# Claude in a bare shell or in tmux — and iTerm is the only
 # terminal that can be driven to an exact window/tab/session, so a click lands
 # on the right split instead of merely raising an app. Ghostty support was
 # dropped rather than left as a half-working branch nothing exercises.

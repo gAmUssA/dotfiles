@@ -69,7 +69,7 @@ opsync() {
   blob=$(printf '# synced %s\n%s\n' "$(date +%s)" "$resolved" | base64)
 
   # Exit 36 (errSecInteractionNotAllowed) means the keychain is locked and this
-  # session cannot raise the unlock dialog — typical over ssh/mosh and in herdr
+  # session cannot raise the unlock dialog — typical over ssh/mosh and in multiplexer
   # panes started from one. The GUI login unlocks it; a remote session does not.
   local err rc
   err=$(security add-generic-password -U \

@@ -48,7 +48,7 @@ persistent-workspaces = ["1", "2", "3", "4"]
 focus-follows-mouse.enabled = false
 key-mapping.preset = 'qwerty'
 
-# Dense, no gaps — same taste as the herdr sidebar.
+# Dense, no gaps.
 gaps.inner.horizontal = 0
 gaps.inner.vertical   = 0
 gaps.outer.left       = 0

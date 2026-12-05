@@ -86,7 +86,7 @@
   the pane's program saw them, which made `Alt+↑` unreachable in codex; the
   whole Alt family now belongs to whatever runs in the pane. Everything
   prefix-free sits on **Ctrl+Alt**, the one modifier family terminals and
-  desktops leave alone. Rex (and legacy herdr) use the same pane chords.
+  desktops leave alone. Rex uses the same pane chords.
 - `prefix + l` is **next layout**, NOT "last window". Use `prefix + prefix` to toggle, or `prefix + p` for previous.
 - `prefix + (` / `prefix + )` swap **panes**, not sessions. Use Ctrl+Alt+Shift+P/N for sessions.
 - Powerline chevrons require IosevkaTermNF or another Nerd Font.
