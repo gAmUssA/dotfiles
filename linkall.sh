@@ -125,7 +125,7 @@ done
 moshi_bin="$(brew --prefix 2>/dev/null)/opt/moshi-hook/bin/moshi-hook"
 if [ -x "$moshi_bin" ] && [ -n "$agent_ids" ]; then
   # moshi names antigravity "antigravity" (herdr: "antigravity-cli").
-  targets=$(echo $agent_ids | sed 's/agy/antigravity/' | tr ' ' ',')
+  targets=$(echo "${agent_ids# }" | sed 's/agy/antigravity/' | tr ' ' ',')
   "$moshi_bin" install --target "$targets" >/dev/null 2>&1 \
     && echo "moshi-hook -> hooks for $targets" || echo "skip: moshi-hook install"
 fi
