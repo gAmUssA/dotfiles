@@ -200,7 +200,11 @@ end
 
 local function run(bin, args, callback)
     local out, err = {}, {}
-    local task = hs.task.new(bin, function(code)
+    -- With a streamCallback, hs.task may still hand the last chunk to the
+    -- termination callback instead, so append what that one receives.
+    local task = hs.task.new(bin, function(code, o, e)
+        if o then out[#out + 1] = o end
+        if e then err[#err + 1] = e end
         callback(code, table.concat(out), table.concat(err))
     end, function(_, o, e)
         if o then out[#out + 1] = o end
