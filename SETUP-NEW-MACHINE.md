@@ -480,6 +480,10 @@ script can make for you. Skip these and every keybinding is silently dead:
 | Karabiner-Elements | **Input Monitoring** (both `karabiner_grabber` and `karabiner_observer`) | remapping keys at all |
 | Hammerspoon | **Accessibility** | the AeroSpace HUD overlay |
 
+The Hammerspoon agents menu jumps to a Rex pane through a Rex client action,
+which needs Rex's **Remote Control** setting (off by default). Without it the
+menu still lists agents, and a click shows an alert instead of switching.
+
 Then launch each once so it registers, and confirm the layer stack works:
 
 ```bash

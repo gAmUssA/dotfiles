@@ -105,7 +105,11 @@ stays for mosh sessions from a phone.
 - The `rex` CLI is on PATH only in terminals Rex opens (`REX_BIN_DIR`).
 - Rex panes set `REX_*` but not `ITERM_SESSION_ID`, so `claude/stop-hook.sh`
   raises its banner there and a click does not route back to the pane.
-- Not covered for Rex yet: the Hammerspoon agents menu (tmux only).
+- The Hammerspoon agents menu reads Rex, not tmux: `rex/scripts/agents-list.lua`
+  returns every pane with its foreground process and the status the agent
+  reports (OSC 7501), and `rex/scripts/agents-focus.lua` jumps to a pane. Both
+  run through `rex do`; the jump needs Rex's Remote Control setting. Agents in
+  tmux (phone sessions) are not listed.
 
 ## Keybindings: tmux and Rex must agree
 
