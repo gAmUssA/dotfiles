@@ -897,6 +897,89 @@ machines is **git only** — never iCloud/Drive for working trees.
 
 ---
 
+## Local inference host (Daystrom, 64 GB)
+
+What a Mac that runs local coding models needs beyond the steps above. Everything here was learned running the
+[agent benchmark](https://github.com/gAmUssA/agent-bench) overnight on a Mac Studio M5 Max; the sections say what
+was verified and what was not.
+
+### The GPU memory limit (needs `sudo`, so it is a human step)
+
+macOS lets the GPU wire only part of unified memory. The limit is `iogpu.wired_limit_mb`, and `0` means the OS
+default:
+
+```bash
+sysctl iogpu.wired_limit_mb hw.memsize      # 0 = default; hw.memsize is bytes
+sudo sysctl iogpu.wired_limit_mb=54000      # until the next reboot; leaves about 10 GB for macOS on 64 GB
+```
+
+Daystrom was found at `0`. A note suggested making it permanent with `/etc/sysctl.d/99-mlx.conf`; that file does
+not exist here and macOS does not read that directory, so do not rely on it. A boot-time LaunchDaemon sets it
+(**written from the macOS documentation, not yet booted on this machine**: reboot once and re-run the first command
+to confirm):
+
+```bash
+sudo tee /Library/LaunchDaemons/io.gamov.iogpu-wired-limit.plist >/dev/null <<'EOF'
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+  <key>Label</key><string>io.gamov.iogpu-wired-limit</string>
+  <key>ProgramArguments</key><array><string>/usr/sbin/sysctl</string><string>-w</string><string>iogpu.wired_limit_mb=54000</string></array>
+  <key>RunAtLoad</key><true/>
+</dict></plist>
+EOF
+sudo launchctl bootstrap system /Library/LaunchDaemons/io.gamov.iogpu-wired-limit.plist
+```
+
+Close big apps before long sessions: a limit this high leaves the rest of macOS little room.
+
+### Engines
+
+One engine at a time (see the next section for why). Installs, as run here:
+
+| Engine | Install | Notes |
+|---|---|---|
+| oMLX | `brew bundle` (tap `jundot/omlx`) | A menu-bar app that owns the server; models in `~/.omlx` |
+| Splash | `brew install incoai/tap/splash` | Serves only Qwen3.x and Flint, not Qwen4 or Inkling; serve with `splash serve --model <repo> --port 8100` |
+| MTPLX | `brew install youssofal/mtplx/mtplx` (a tap) | Native MTP speculative decoding; here it serves Inkling's MTP head on port 8001. 2.13.0 was used; 2.13.3 was available |
+| rec | `curl -fsSL https://raw.githubusercontent.com/recursive-oss/rec/main/install.sh \| SHELL=/bin/sh bash`, then `rec update -y` and `rec pull` | Flint; `rec doctor` names the revision. 0.1.3 is the first release that runs Flint 1.1 |
+| Junie Local | `/local` inside Junie | Ships its own engine and models under `~/.local/share/junie-local` |
+
+`brew install hf` is not needed: `uvx --from huggingface_hub hf download <repo> [--include "dir/*"]` fetches
+weights without installing anything.
+
+### Models live on the external volume
+
+Weights are tens of GB each; the internal disk fills in a day. On Daystrom they sit on `/Volumes/StudioStack` and are
+reached through symlinks, so the volume must be mounted before any engine starts:
+
+```bash
+ls -l ~/.local/share/rec/models ~/.local/share/junie-local/models   # both point into /Volumes/StudioStack/models
+```
+
+To move a directory: `rsync -a src/ /Volumes/StudioStack/models/<name>/`, compare with `rsync -anc --itemize-changes`
+(empty output means identical; `diff -r` chokes on the self-referencing symlinks in `splash-cache`), then replace the
+original with a symlink. macOS `rsync` is 2.6.9 and has no `--info`.
+
+### Things that bit during overnight runs
+
+- **A leftover engine is a memory leak.** A Splash engine kept its wired memory after its wrapper was killed, the next
+  engine loaded on top, swap reached 29 of 30 GB and a whole repetition measured nothing. Before starting an engine:
+  stop the old one, wait for the process to exit, then `pkill -9` what is left. Check with
+  `sysctl vm.swapusage; memory_pressure | tail -1`. A run that ends with swap near its total is paging, not computing.
+- **`open -a oMLX` does nothing while the menu-bar app is alive.** Killing only `omlx-server` leaves the app with no
+  server, and the next `open -a` is a no-op. Quit the app (`osascript -e 'quit app "oMLX"'`, then `pkill -9 -f MacOS/oMLX`
+  if it shows a dialog) before starting it again.
+- **Deleted model data does not come back as free space** until Time Machine's local snapshots age out. Free space on
+  the Data volume was 16 GB after deleting 60 GB of models. `tmutil thinlocalsnapshots / 60000000000 1` released it at
+  once (macOS recreates the snapshots itself). See the snapshot section above.
+- **Long runs:** wrap them in `caffeinate -ims`, and run any supervisor in a Rex block. Claude Code reaps its own
+  background shells when the machine is short of memory, so a watchdog started from a Claude session can vanish exactly
+  when it is needed.
+- **`du` is aliased** here; use `/usr/bin/du -sk`.
+
+---
+
 ## Backups
 
 A configured destination, a finished backup, and a restorable file are three
