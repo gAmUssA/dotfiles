@@ -1,6 +1,6 @@
 {
   "$schema": "https://opencode.ai/config.json",
-  "model": "ollama/muse-glimmer:30b-mlx-ctx64k",
+  "model": "omlx/Inkling-2-Mini-oQ4e-mtp",
   "disabled_providers": [
     "openai",
     "anthropic"
@@ -87,6 +87,20 @@
       "models": {
         "Qwen3.8-27B-oQ4e-mtp": {
           "name": "Qwen3.8 27B oQ4e MTP (oMLX)",
+          "limit": {
+            "context": 65536,
+            "output": 32768
+          }
+        },
+        "Inkling-2-Mini-oQ4e-mtp": {
+          "name": "Inkling 2 Mini oQ4e MTP (oMLX)",
+          "limit": {
+            "context": 262144,
+            "output": 16384
+          }
+        },
+        "Qwen4-35B-A3B-oQ4e-mtp": {
+          "name": "Qwen4 35B-A3B oQ4e MTP (oMLX)",
           "limit": {
             "context": 65536,
             "output": 32768
