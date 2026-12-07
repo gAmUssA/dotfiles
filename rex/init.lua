@@ -94,3 +94,5 @@ rex.action{
 rex.bind("ctrl+space>g", "popup", { command = "lazygit", size = 0.9 })
 rex.bind("ctrl+space>enter", "popup", {})
 rex.bind("ctrl+space>y", "popup", { command = "claude" })
+-- Quick question to a local model (pi on Inkling via oMLX); `ask qwen4` and `ask flint` from any shell.
+rex.bind("ctrl+space>a", "popup", { command = "ask", size = 0.8 })
