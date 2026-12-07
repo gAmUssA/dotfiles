@@ -56,3 +56,29 @@ _omlx-pi() {
 
 inkling() { _omlx-pi "$INKLING_MODEL" "$@" }
 qwen4() { _omlx-pi "$QWEN4_MODEL" "$@" }
+
+# Quick questions in pi without tools, project files or skills, in one running
+# conversation per model (kept under ~/.local/state/pi-quick). Used by the Rex
+# popup (ctrl+space a) and the tmux menu (prefix a). Stops other engines, like
+# the launchers above.
+#   ask [inkling|qwen4|flint]    default: inkling
+ask() {
+  local which=${1:-inkling} provider=omlx model dir
+  case $which in
+    inkling) model=$INKLING_MODEL ;;
+    qwen4) model=$QWEN4_MODEL ;;
+    flint) provider=rec model=flint ;;
+    *) echo "usage: ask [inkling|qwen4|flint]" >&2; return 2 ;;
+  esac
+  if [[ $provider == rec ]]; then
+    local-engines-stop rec
+    flint-serve || return
+  else
+    local-engines-stop omlx
+    _omlx-up || return
+  fi
+  dir=${XDG_STATE_HOME:-$HOME/.local/state}/pi-quick/$which
+  mkdir -p "$dir"
+  pi --provider "$provider" --model "$model" --session-dir "$dir" -c \
+    --no-tools --no-context-files --no-skills --no-extensions --no-mcp
+}
