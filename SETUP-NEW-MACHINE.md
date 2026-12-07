@@ -948,6 +948,21 @@ One engine at a time (see the next section for why). Installs, as run here:
 `brew install hf` is not needed: `uvx --from huggingface_hub hf download <repo> [--include "dir/*"]` fetches
 weights without installing anything.
 
+### Which agent to start
+
+`zsh_custom/local-models.zsh` holds the launchers, chosen from the
+[suite results](https://gamov.io/agent-bench/bench-results/local-engines-suite):
+
+| Command | Runs | Use it for |
+|---|---|---|
+| `inkling` | pi on Inkling 2 Mini oQ4e, oMLX | The default: passed every hidden test |
+| `qwen4` | pi on Qwen4-35B-A3B oQ4e, oMLX | Shortest wait; check its diff, it missed hidden shop tests |
+| `flint` | pi on Flint 1.1, rec (`flint.zsh`) | Small bounded fixes; slow when building an app |
+
+`local-swap` prints swap in use (healthy was 6-9 GB) and `local-engines-stop [omlx|rec|mtplx]` stops every engine but
+the one named. pi's default model (`~/.pi/agent/settings.json`, not tracked) and opencode's `model` are Inkling on oMLX.
+`flint` does not stop other engines: run `local-engines-stop rec` first.
+
 ### Models live on the external volume
 
 Weights are tens of GB each; the internal disk fills in a day. On Daystrom they sit on `/Volumes/StudioStack` and are
