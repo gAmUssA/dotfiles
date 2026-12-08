@@ -223,3 +223,5 @@ keyboard-layouts/.snapshot.*/
 
 # Temporary Moshi pairing token (stored in 1Password).
 /.moshi-hook
+
+**/.claude/settings.local.json
