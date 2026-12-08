@@ -57,8 +57,9 @@ _omlx-pi() {
 inkling() { _omlx-pi "$INKLING_MODEL" "$@" }
 qwen4() { _omlx-pi "$QWEN4_MODEL" "$@" }
 
-# Quick questions in pi without tools, project files or skills, in one running
-# conversation per model (kept under ~/.local/state/pi-quick). Used by the Rex
+# Quick questions in pi: read-only tools (it can open your files, never run or
+# change anything), no context files or skills. The conversation continues per
+# model and per directory (kept under ~/.local/state/pi-quick). Used by the Rex
 # popup (ctrl+space a) and the tmux menu (prefix a). Stops other engines, like
 # the launchers above.
 #   ask [inkling|qwen4|flint]    default: inkling
@@ -80,5 +81,5 @@ ask() {
   dir=${XDG_STATE_HOME:-$HOME/.local/state}/pi-quick/$which
   mkdir -p "$dir"
   pi --provider "$provider" --model "$model" --session-dir "$dir" -c \
-    --no-tools --no-context-files --no-skills --no-extensions --no-mcp
+    --tools read,grep,find,ls --no-context-files --no-skills --no-extensions --no-mcp
 }
