@@ -432,5 +432,11 @@ source "$HOME/.railway/env"
 export COMPOSIO_INSTALL_DIR="$HOME/.composio"
 export PATH="$COMPOSIO_INSTALL_DIR:$PATH"
 
-# Added by Antigravity CLI installer
+# Recursive CLI PATH
 export PATH="$HOME/.local/bin:$PATH"
+# oMLX: CLI shim path begin
+case ":$PATH:" in
+  *":$HOME/.omlx/bin:"*) ;;
+  *) export PATH="$HOME/.omlx/bin:$PATH" ;;
+esac
+# oMLX: CLI shim path end
