@@ -32,7 +32,7 @@
       "Bash(npm version:*)"
     ],
     "deny": [],
-    "defaultMode": "auto"
+    "defaultMode": "bypassPermissions"
   },
   "model": "opus",
   "hooks": {
@@ -100,7 +100,8 @@
             "type": "command",
             "command": "if command -v tessl >/dev/null 2>&1 && [ -d \"$HOME/.tessl/plugins/gamussa/coding-policy\" ]; then cd \"${CLAUDE_PROJECT_DIR}\" && tessl hook run --plugin-path=\"$HOME/.tessl/plugins/gamussa/coding-policy\" --event=\"SessionStart\" --agent=claude-code --schema-version=1; fi"
           }
-        ]
+        ],
+        "matcher": "startup|resume|clear"
       },
       {
         "hooks": [
@@ -392,6 +393,7 @@
       "autoCompactWindow": 1000000
     }
   },
+  "advisorModel": "fable",
   "pluginConfigs": {
     "filetree@claude-code-filetree": {
       "options": {
