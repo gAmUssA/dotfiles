@@ -22,6 +22,12 @@
           "contextWindow": 65536
         },
         {
+          "id": "qwen4:35b-a3b-nvfp4-ctx64k",
+          "reasoning": true,
+          "contextWindow": 65536,
+          "maxTokens": 32768
+        },
+        {
           "id": "inkling-2-mini-ctx64k",
           "contextWindow": 65536
         },
@@ -136,7 +142,19 @@
           "maxTokens": 16384
         },
         {
+          "id": "Qwen4-35B-A3B-3bit-text",
+          "reasoning": true,
+          "contextWindow": 65536,
+          "maxTokens": 32768
+        },
+        {
           "id": "Qwen4-35B-A3B-oQ4e-mtp",
+          "reasoning": true,
+          "contextWindow": 65536,
+          "maxTokens": 32768
+        },
+        {
+          "id": "Qwen4-35B-A3B-4bit-text",
           "reasoning": true,
           "contextWindow": 65536,
           "maxTokens": 32768
@@ -177,6 +195,12 @@
           "compat": {
             "supportsMidConvoSystemMessages": true
           }
+        },
+        {
+          "id": "flint11-splash",
+          "name": "Flint 1.1 (Splash)",
+          "contextWindow": 262144,
+          "maxTokens": 32768
         }
       ]
     },
@@ -210,6 +234,20 @@
           "id": "mtplx-inkling-2-mini-bare-speed",
           "name": "Inkling 2 Mini (MTPLX Bare Speed)",
           "contextWindow": 262144,
+          "maxTokens": 16384,
+          "reasoning": true
+        }
+      ]
+    },
+    "inferd": {
+      "baseUrl": "http://127.0.0.1:8300/v1",
+      "api": "openai-completions",
+      "apiKey": "none",
+      "models": [
+        {
+          "id": "inkling-2-mini",
+          "name": "Inkling 2 Mini (inferd, DFlash2)",
+          "contextWindow": 65536,
           "maxTokens": 16384,
           "reasoning": true
         }

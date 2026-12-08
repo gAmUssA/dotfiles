@@ -65,3 +65,13 @@ TYPESAFE_API_KEY=op://Agents/Typesafe API/credential
 # "credential" field), uncomment, then run `opsync`.
 NEBIUS_API_KEY=op://Agents/Nebius Token Factory/credential
 FIREWORKS_API_KEY=op://Agents/Fireworks AI/credential
+
+# ---- Bambu Lab printers (deck-hubitat Stream Deck plugin) ------------------
+# LAN access codes, read-only local MQTT status; the plugin reads them from the
+# opsync keychain cache at startup (~/projects/deck-hubitat, accessCodeVar).
+# By item UUID, per the note above. Titles: "Bambu X2D LAN", "Bambu A1 mini LAN".
+# Code comes from the printer screen (Settings → Network/WLAN) into each item's
+# "credential" field. After changing one: `opsync`, then `npm run restart` in
+# deck-hubitat.
+BAMBU_X2D_ACCESS_CODE=op://Agents/e5oetbfm3ly2zezehd7mr7nuxy/credential
+BAMBU_A1MINI_ACCESS_CODE=op://Agents/iwguqksn4zbudpn4ar6zunxfsu/credential
