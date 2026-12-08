@@ -134,6 +134,12 @@
           "reasoning": true,
           "contextWindow": 262144,
           "maxTokens": 16384
+        },
+        {
+          "id": "Qwen4-35B-A3B-oQ4e-mtp",
+          "reasoning": true,
+          "contextWindow": 65536,
+          "maxTokens": 32768
         }
       ]
     },
