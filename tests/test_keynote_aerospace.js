@@ -56,20 +56,79 @@ async function main() {
     // Shutdown: the restore must complete synchronously, before teardown.
     const shut = harness([0, 0])
     await shut.controller.pause()
-    shut.controller.resumeNow(shut.runSync)
+    shut.controller.resumeNow(shut.runSync, () => null)
     assert.equal(shut.calls.join(","), "off!,on(sync)", "shutdown restores synchronously")
     assert.equal(shut.controller.ownsPause, false, "shutdown releases ownership")
     count++
 
     const shutNoop = harness([])
-    shutNoop.controller.resumeNow(shutNoop.runSync)
+    shutNoop.controller.resumeNow(shutNoop.runSync, () => null)
     assert.equal(shutNoop.calls.length, 0, "shutdown without ownership runs nothing")
     count++
 
     const shutFail = harness([0, 1])
     await shutFail.controller.pause()
-    shutFail.controller.resumeNow(shutFail.runSync)
+    shutFail.controller.resumeNow(shutFail.runSync, () => null)
     assert.equal(shutFail.errors.join(","), "resume", "failed shutdown restore is reported")
+    count++
+
+    // Races: a run that has not answered yet; pending[] holds each call's resolver.
+    function racing() {
+        const calls = [], errors = [], pending = []
+        const run = (value, failIfNoop) => {
+            calls.push(value + (failIfNoop ? "!" : ""))
+            return new Promise(resolve => pending.push(code => resolve({code, output: "process output"})))
+        }
+        const runSync = value => { calls.push(value + "(sync)"); return {code: 0, output: ""} }
+        const controller = module_.newController(run, action => errors.push(action), () => {})
+        return {controller, calls, errors, pending, runSync}
+    }
+    const tick = () => new Promise(resolve => setImmediate(resolve))
+
+    // Shutdown lands after `enable off` took effect but before its reply.
+    const offDone = racing()
+    offDone.controller.pause()
+    await tick()
+    offDone.controller.resumeNow(offDone.runSync, () => ({code: 0}))
+    assert.equal(offDone.calls.join(","), "off!,on(sync)", "an off that took effect is restored at shutdown")
+    assert.equal(offDone.controller.ownsPause, false, "and ownership is released")
+    offDone.pending[0](0)
+    offDone.controller.pause()
+    await tick(); await tick()
+    assert.equal(offDone.calls.join(","), "off!,on(sync)", "nothing runs after shutdown")
+    count++
+
+    // The in-flight off was a no-op: AeroSpace was paused by hand.
+    const offNoop = racing()
+    offNoop.controller.pause()
+    await tick()
+    offNoop.controller.resumeNow(offNoop.runSync, () => ({code: 2}))
+    assert.equal(offNoop.calls.join(","), "off!", "a manual pause is not undone at shutdown")
+    count++
+
+    // The in-flight off never finished: say so rather than guess.
+    const offHung = racing()
+    offHung.controller.pause()
+    await tick()
+    offHung.controller.resumeNow(offHung.runSync, () => null)
+    assert.equal(offHung.calls.join(","), "off!", "an unsettled off runs nothing more")
+    assert.equal(offHung.errors.join(","), "resume", "an unsettled off is reported")
+    count++
+
+    // AeroSpace relaunches while the old process's off is still answering.
+    const relaunch = racing()
+    const first = relaunch.controller.pause()
+    await tick()
+    relaunch.controller.forget()
+    const second = relaunch.controller.pause()
+    relaunch.pending[0](0) // the dead process's reply
+    await first
+    assert.equal(relaunch.controller.ownsPause, false, "a stale off result does not claim the new process")
+    await tick()
+    relaunch.pending[1](0)
+    await second
+    assert.equal(relaunch.calls.join(","), "off!,off!", "the new process gets its own pause")
+    assert.equal(relaunch.controller.ownsPause, true, "and that pause is owned")
     count++
 
     console.log(`PASS: ${count} Keynote/AeroSpace controller scenarios`)

@@ -2,13 +2,12 @@
 // Pause for Keynote's whole lifetime, before its presentation windows appear.
 // https://github.com/nikitabobko/AeroSpace/issues/804
 
-const {run} = require("./proc.js")
-
 const AEROSPACE = "/opt/homebrew/bin/aerospace"
 const AEROSPACE_ID = "bobko.aerospace"
 // Creator Studio uses com.apple.Keynote; the standalone app uses iWork.Keynote.
 const KEYNOTE_IDS = ["com.apple.Keynote", "com.apple.iWork.Keynote"]
 const SHUTDOWN_WAIT_S = 3
+const RUN_TIMEOUT_S = 10
 const NOOP_EXIT = 2 // AeroSpace's --fail-if-noop exit: already off
 
 // run is the process boundary: (enable argument, fail-if-noop) -> Promise of
@@ -19,6 +18,9 @@ const NOOP_EXIT = 2 // AeroSpace's --fail-if-noop exit: already off
 function newController(run, report, changed) {
     const controller = {ownsPause: false}
     let queue = Promise.resolve()
+    let generation = 0   // bumped by forget(): results from before it are stale
+    let inFlight = null  // "off" or "on" while a run is outstanding
+    let closed = false   // set at shutdown: queued work must not run after it
     const serial = (action, step) => {
         queue = queue.then(step).catch(e => report(action, String(e)))
         return queue
@@ -28,32 +30,59 @@ function newController(run, report, changed) {
         controller.ownsPause = owned
         if (changed) changed(owned)
     }
+    const call = async (value, failIfNoop) => {
+        const gen = generation
+        inFlight = value
+        try {
+            const result = await run(value, failIfNoop)
+            return closed || gen !== generation ? null : result
+        } finally {
+            inFlight = null
+        }
+    }
 
     controller.pause = () => serial("pause", async () => {
-        if (controller.ownsPause) return
-        const {code, output} = await run("off", true)
-        if (code === 0) own(true)
-        else if (code !== NOOP_EXIT) report("pause", output)
+        if (closed || controller.ownsPause) return
+        const result = await call("off", true)
+        if (!result) return
+        if (result.code === 0) own(true)
+        else if (result.code !== NOOP_EXIT) report("pause", result.output)
     })
 
     controller.resume = () => serial("resume", async () => {
-        if (!controller.ownsPause) return
-        const {code, output} = await run("on", false)
-        if (code === 0) own(false)
-        else report("resume", output)
+        if (closed || !controller.ownsPause) return
+        const result = await call("on", false)
+        if (!result) return
+        if (result.code === 0) own(false)
+        else report("resume", result.output)
     })
 
     // hs.onShutdown must finish before it returns (tasks die right after it),
-    // so the restore on reload/quit runs through a blocking runSync instead.
-    controller.resumeNow = runSync => {
+    // so the restore on reload/quit is synchronous. settle() blocks on a run
+    // still in flight and returns its {code}, or null if it did not finish:
+    // an off that already took effect is ours to undo, a no-op off is not.
+    controller.resumeNow = (runSync, settle) => {
+        closed = true
+        if (inFlight === "off") {
+            const settled = settle()
+            if (!settled) {
+                return report("resume", "a pause was still running at shutdown; "
+                    + "run `aerospace enable on` if AeroSpace stays paused")
+            }
+            if (settled.code === 0) controller.ownsPause = true
+        }
         if (!controller.ownsPause) return
         const {code, output} = runSync("on")
         if (code === 0) own(false)
         else report("resume", output)
     }
 
-    // A relaunched AeroSpace starts enabled: the old process's pause is gone.
-    controller.forget = () => { controller.ownsPause = false }
+    // A relaunched AeroSpace starts enabled: the old process's pause is gone,
+    // and so is any result still on its way back from it.
+    controller.forget = () => {
+        generation++
+        controller.ownsPause = false
+    }
 
     return controller
 }
@@ -64,9 +93,24 @@ function keynoteRunning() {
 
 // Hammerspoon glue (platform-bound; see hammerspoon/README.md).
 function start() {
-    const runAero = async (value, failIfNoop) => {
-        const r = await run(AEROSPACE, failIfNoop ? ["enable", value, "--fail-if-noop"] : ["enable", value])
-        return {code: r.code, output: r.stdout + r.stderr}
+    // Runs through an HSTask, not proc.run, so shutdown can block on a call
+    // still in flight (settle) and read its exit code.
+    let current = null
+    const runAero = (value, failIfNoop) => new Promise(resolve => {
+        let output = ""
+        const args = failIfNoop ? ["enable", value, "--fail-if-noop"] : ["enable", value]
+        const task = hs.task.create(AEROSPACE, args, (code, reason, error) => {
+            if (current === task) current = null
+            resolve({code: reason === "launchFailed" ? -1 : code, output: output + (error || "")})
+        }, null, (_, data) => { output += data })
+        current = task
+        task.start()
+        hs.timer.doAfter(RUN_TIMEOUT_S, () => { if (task.isRunning) task.terminate() })
+    })
+    const settle = () => {
+        const task = current
+        if (!task || !task.blockUntilExit(SHUTDOWN_WAIT_S)) return null
+        return {code: task.terminationStatus ?? -1}
     }
     const runSync = value => {
         const task = hs.task.create(AEROSPACE, ["enable", value]).start()
@@ -105,7 +149,7 @@ function start() {
     // Reconcile on reload as well as launch. No persisted ownership can go stale.
     const previousShutdown = hs.onShutdown
     hs.onShutdown = reason => {
-        controller.resumeNow(runSync)
+        controller.resumeNow(runSync, settle)
         if (previousShutdown) previousShutdown(reason)
     }
     reconcile()
