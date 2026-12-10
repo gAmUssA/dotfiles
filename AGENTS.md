@@ -21,9 +21,9 @@ rather than copied.
 
 On a machine that is **already** set up, run `./reconcile-check.sh` first and
 resolve everything it reports before `linkall.sh`. linkall `rm -f`s every path
-it is about to relink, and it also deletes a few retired Hammerspoon modules
-(`caffeine.lua`, `ollama.lua`, `claude_sessions.lua`) so an old copy cannot
-keep loading. A config that drifted from a symlink into a regular file is
+it is about to relink, and it also deletes every Hammerspoon 1 module link in
+`~/.hammerspoon` (the Lua config was retired for Hammerspoon 2) so an old copy
+cannot keep loading. A config that drifted from a symlink into a regular file is
 deleted with no backup — which is how local-only edits die. Union the two
 copies; never pick a side.
 
@@ -110,6 +110,26 @@ stays for mosh sessions from a phone.
   reports (OSC 7501), and `rex/scripts/agents-focus.lua` jumps to a pane. Both
   run through `rex do`; the jump needs Rex's Remote Control setting. Agents in
   tmux (phone sessions) are not listed.
+
+## Hammerspoon 2
+
+`hammerspoon/` is a Hammerspoon 2 (JavaScript) config, linked file by file into
+`~/.config/Hammerspoon2/`. Hammerspoon 1's Lua config was retired in December
+2026; v2 needs macOS 27.
+
+- Each module exports `start()`; `init.js` calls it. Requiring a module has no
+  side effects, so `tests/test_*.js` load the same files under node.
+- Type-check against the `hammerspoon.d.ts` the app ships
+  (`/Applications/Hammerspoon 2.app/Contents/Resources/`) with
+  `tsc --allowJs --checkJs`; that catches API drift between betas.
+- The URL scheme is `hammerspoon2://` (AeroSpace bindings use it); the CLI is
+  `hs2`, reachable only because `init.js` calls `hs.ipc.start()`.
+- `hs.task.runAsync` rejects on a non-zero exit. Go through `proc.js`, which
+  resolves to `{code, stdout, stderr}` with a timeout.
+- `hs.onShutdown` must finish before it returns; tasks die right after it.
+  Anything that must run at reload or quit blocks with `blockUntilExit`.
+- Rex's JSON writes an empty Lua table as `{}`, not `[]`. Lua's `ipairs` hid
+  that; JS `for…of` throws on it. Read every Rex list through `list()`.
 
 ## Keybindings: tmux and Rex must agree
 

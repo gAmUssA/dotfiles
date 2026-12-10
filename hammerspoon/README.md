@@ -1,6 +1,55 @@
+# Hammerspoon 2
+
+This directory is a [Hammerspoon 2](https://github.com/Hammerspoon/Hammerspoon2)
+config, in JavaScript. `linkall.sh` links each file into `~/.config/Hammerspoon2/`;
+pick that folder when Hammerspoon 2 asks on first launch. `init.js` starts each
+module and writes what loaded, or why one failed, to `/tmp/hammerspoon.log`.
+Any `.js` change here reloads the config.
+
+| Module | Does |
+|---|---|
+| `agents.js` | 🤖 menu of coding agents in Rex panes (below) |
+| `keynote_aerospace.js` | pauses AeroSpace while Keynote runs (below) |
+| `aerospace_hud.js` | names the AeroSpace command that just ran (`hammerspoon2://aerospace-hud`) |
+| `aerospace_windows.js` | fuzzy picker over every AeroSpace window (`hammerspoon2://aerospace-windows`) |
+| `sketchybar_reveal.js` | shows the SketchyBar pill while the pointer is at the bottom edge |
+| `proc.js` | runs a program and resolves to `{code, stdout, stderr}` |
+
+## Tests and the platform-bound carve-out
+
+The deterministic parts run under node, through `scripts/run-tests.sh`:
+
+- `tests/test_agents_menu.sh`: which pane is an agent, and the menu built from it.
+- `tests/test_keynote_aerospace.sh`: the pause/restore controller.
+- `tests/test_hammerspoon_helpers.sh`: `proc.js` exit codes, the window
+  picker's rows, and the SketchyBar reveal's poll step.
+
+Each module's `start()` drives a macOS GUI through Hammerspoon 2 and falls under
+the platform-bound testing carve-out. The Validation sections below cover the
+agents menu and the Keynote pause. For the HUD, run
+`open -g "hammerspoon2://aerospace-hud?msg=Focus%20left&key=Hyper%2Bh"`: a
+dark rounded panel with both lines appears for about a second on the screen
+under the pointer. For the picker, press AERO mode + `w` with AeroSpace
+running: every window is listed, and choosing one focuses it.
+
+Type-check the modules against the API of the installed version before a
+change, with TypeScript from any scratch directory:
+
+```bash
+tsc --allowJs --checkJs --noEmit --target es2022 --lib es2022 \
+  "/Applications/Hammerspoon 2.app/Contents/Resources/hammerspoon.d.ts" \
+  shim.d.ts ~/projects/dotfiles/hammerspoon/*.js
+```
+
+where `shim.d.ts` declares `module` and `require`
+(`declare var module: {exports: any}; declare function require(p: string): any;`).
+
+`hs2` (the CLI) evaluates JavaScript in the running config, for example
+`echo 'require("./agents.js").menu.title' | hs2 --no-prompt`.
+
 # Keynote and AeroSpace
 
-`keynote_aerospace.lua` pauses AeroSpace while Keynote is running, including
+`keynote_aerospace.js` pauses AeroSpace while Keynote is running, including
 editing and time spent in other apps. Quit Keynote with Command-Q to restore
 AeroSpace. Closing its document window alone does not quit Keynote.
 Both Keynote Creator Studio (`com.apple.Keynote`) and standalone Keynote
@@ -13,17 +62,17 @@ event that may arrive after AeroSpace has already interfered.
 
 The module restores AeroSpace only when its own pause command succeeded.
 An existing manual pause is preserved. Normal Hammerspoon reloads and quits
-restore an owned pause; loading again pauses for an already-running Keynote.
+restore an owned pause (synchronously, in `hs.onShutdown`); loading again pauses for an already-running Keynote.
 If Hammerspoon crashes or is force-quit while it owns the pause, restore manually
 with `aerospace enable on`. Errors appear in Hammerspoon Console and an alert.
 
 ## Validation
 
 Run `bash tests/test_keynote_aerospace.sh` from the repository root for the
-controller's process-boundary tests (Lua, installed through the Brewfile).
+controller's process-boundary tests (node, installed through the Brewfile).
 The Hammerspoon app watcher, shutdown callback and real slideshow are covered
 by the platform-bound testing carve-out: they need a macOS GUI session with
-Hammerspoon Accessibility access. Validate those as follows:
+Hammerspoon 2 Accessibility access. Validate those as follows:
 
 1. With AeroSpace enabled, open Keynote. Expect the pause alert and AeroSpace's
    menu to show it is disabled. Start a fullscreen slideshow; it must stay up.
@@ -33,13 +82,11 @@ Hammerspoon Accessibility access. Validate those as follows:
 4. Run `aerospace enable off` before opening Keynote. Quit Keynote; AeroSpace must
    remain disabled. Restore it with `aerospace enable on` after this check.
 
-`linkall.sh` installs the module's symlink on new machines. On an existing
-machine, create only the missing `~/.hammerspoon/keynote_aerospace.lua` symlink
-to this module, then reload Hammerspoon; a full relink is unnecessary.
+`linkall.sh` installs the module's symlink on new machines.
 
 # Agents menu
 
-`agents.lua` puts a 🤖 menu in the menu bar listing every coding agent in a
+`agents.js` puts a 🤖 menu in the menu bar listing every coding agent in a
 Rex pane, grouped by session, with the status the agent reports (◐ working,
 ❗ blocked, ✓ done, · idle) and its message. Clicking an agent jumps to its
 pane; clicking a session header, or a tab under **Sessions**, jumps there.
@@ -57,7 +104,8 @@ It reads Rex through two scripts in `rex/scripts/` (linked with the rest of
 ## Validation
 
 Run `bash tests/test_agents_menu.sh` for the tests that decide which pane is an
-agent and build the menu. The Rex scripts and the Hammerspoon glue fall under
+agent and build the menu. The Rex scripts (Rex Lua, run by the Rex server) and
+the Hammerspoon glue fall under
 the platform-bound testing carve-out: they need a running Rex server and app
 and a macOS GUI session. Validate them as follows:
 

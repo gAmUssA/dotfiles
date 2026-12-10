@@ -74,8 +74,8 @@ Karabiner traps are in `AGENTS.md`.
 
 - `aerospace/` — float-by-default workspaces. Leader is `f18`, which Karabiner emits on a *tap* of right Command (hold stays Control). Tiling is opt-in per window.
 - `karabiner/` — the complex modification that produces that tap, plus the simple mods (`caps_lock` → `f19` for the EN/RU switch, `right_control` → `right_option`).
-- `hammerspoon/` — agents menu (coding agents in Rex panes with their reported status, grouped by session; click to jump), the AeroSpace mode HUD, the window finder, and the Keynote pause below. Keep-awake is Vorssaint's job.
-- `sketchybar/` — workspace pill. Hammerspoon reveals it.
+- `hammerspoon/` — Hammerspoon 2 (JavaScript) config: agents menu (coding agents in Rex panes with their reported status, grouped by session; click to jump), the AeroSpace mode HUD, the window finder, and the Keynote pause below. Keep-awake is Vorssaint's job.
+- `sketchybar/` — workspace pill. Hammerspoon 2 reveals it.
 - `keyboard-layouts/` + `keyboard-layouts.sh` — the customized Birman EN/RU layouts, with backup, compare, and restore.
 
 Agents:
@@ -96,7 +96,7 @@ Other:
 
 ## Keynote presentations
 
-Hammerspoon pauses AeroSpace automatically while Keynote is running and
+Hammerspoon 2 pauses AeroSpace automatically while Keynote is running and
 restores it when Keynote quits. See [behavior and validation](hammerspoon/README.md)
 for manual-pause handling and the platform-bound GUI testing procedure.
 

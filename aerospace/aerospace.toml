@@ -120,7 +120,7 @@ on-window-detected = [
     minus = ['resize smart -50', 'exec-and-forget /Users/vikgamov/projects/dotfiles/aerospace/aerospace-hud.sh "Smaller" "-"']
     equal = ['resize smart +50', 'exec-and-forget /Users/vikgamov/projects/dotfiles/aerospace/aerospace-hud.sh "Bigger" "="']
     b = ['balance-sizes', 'exec-and-forget /Users/vikgamov/projects/dotfiles/aerospace/aerospace-hud.sh "Even sizes" "b"']
-    w = ['exec-and-forget open -g hammerspoon://aerospace-windows', 'mode main']
+    w = ['exec-and-forget open -g hammerspoon2://aerospace-windows', 'mode main']
     slash = ['exec-and-forget /Users/vikgamov/projects/dotfiles/aerospace/aerospace-help.sh', 'mode main']
 
 # JOIN — a one-shot sub-mode reached with `j` from aero mode.

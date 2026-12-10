@@ -20,7 +20,7 @@ APP_FONT="sketchybar-app-font:Regular:15.0"
 # `pill` bracket below, which sizes itself to the four workspaces, so the bar
 # is as wide as its content rather than a fixed 768 pt.
 #
-# hidden=on: Hammerspoon (hammerspoon/sketchybar_reveal.lua) shows it while
+# hidden=on: Hammerspoon (hammerspoon/sketchybar_reveal.js) shows it while
 # the pointer is at the bottom edge and hides it again when the pointer
 # leaves. Always-on, it sat over the last lines of whatever terminal reached
 # the bottom edge, and reserving a gap for it cost those lines everywhere.

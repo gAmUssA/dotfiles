@@ -671,7 +671,7 @@ function __icon_map() {
    "Grok Bot")
         icon_result=":grok_bot:"
         ;;
-   "Hammerspoon")
+   "Hammerspoon" | "Hammerspoon 2")
         icon_result=":hammerspoon:"
         ;;
    "HandBrake")

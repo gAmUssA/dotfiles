@@ -3,7 +3,7 @@ set -euo pipefail
 
 main() {
   cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.."
-  lua tests/test_agents_menu.lua
+  node tests/test_agents_menu.js
 }
 
 if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
