@@ -93,6 +93,25 @@ rex.action{
 
 rex.bind("ctrl+space>g", "popup", { command = "lazygit", size = 0.9 })
 rex.bind("ctrl+space>enter", "popup", {})
-rex.bind("ctrl+space>y", "popup", { command = "claude" })
+-- --continue picks up this directory's last conversation (tmux reattached a per-directory session);
+-- falls back to a new one when there is none.
+rex.bind("ctrl+space>y", "popup", { command = "claude --continue || claude" })
 -- Quick question to a local model (pi on Inkling via oMLX); `ask qwen4` and `ask flint` from any shell.
-rex.bind("ctrl+space>a", "popup", { command = "ask", size = 0.8 })
+-- ctrl+space a picks the model first, like tmux's prefix + a menu (scripts/ask-picker.zsh).
+rex.bind("ctrl+space>a", "popup", { command = "~/.config/rex/scripts/ask-picker.zsh", size = 0.8 })
+
+-- Activity popup (all programs' status); no floating Activity window exists, so bind the picker.
+rex.bind("ctrl+space>shift+a", "pane.view_activity")
+
+-- tmux built-ins kept for muscle memory.
+rex.bind("ctrl+space>c", "client.tab.new")
+for i = 1, 9 do
+  rex.bind("ctrl+space>" .. i, "client.tab.goto", { index = i })
+end
+rex.bind("ctrl+space>,", "client.tab.rename")
+rex.bind("ctrl+space>shift+7", "client.tab.close")       -- &
+rex.bind("ctrl+space>[", "pane.copy_mode.enter")
+rex.bind("ctrl+space>ctrl+k", "com.superlogical.terminal.clear")
+rex.bind("ctrl+space>shift+/", "client.key_hints.show")  -- ?, Rex's own live key list
+-- Herdr's last_pane.
+rex.bind("ctrl+space>space", "pane.focus_previous")
