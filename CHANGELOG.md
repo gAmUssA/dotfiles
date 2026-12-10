@@ -32,6 +32,17 @@
 - The SketchyBar reveal skips itself when `sketchybar` is not installed,
   instead of failing a task on every edge crossing. Denied Notifications or
   Location grants are logged with the setting to change.
+- Rex gains the tmux keys that were still missing: `ctrl+space c`, `1`–`9`,
+  `,`, `&`, `[`, `ctrl+k`, plus `?` for Rex's own key hints, `space` for the
+  previous pane (Herdr's last_pane) and `shift+a` for View Activity. Layout
+  presets, synchronize-panes and resize-to-80 stay tmux-only: Rex has no
+  actions for them.
+- `ctrl+space a` picks the model first, like tmux's `prefix + a` menu, via
+  `rex/scripts/ask-picker.zsh` (fzf). A failed chat keeps the popup open so the
+  error is readable; before, the pane closed on the error. Ollama chats there
+  don't persist, since tmux's `ai-popup.sh` is tied to tmux sessions.
+- `ctrl+space y` runs `claude --continue`, resuming the directory's last
+  conversation, close to tmux's per-directory reattach.
 
 ## 2026-12-05
 
