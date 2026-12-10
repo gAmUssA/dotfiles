@@ -46,7 +46,7 @@
 | `prefix + Enter` | ephemeral **shell** peek (scoped to pane cwd) |
 | `prefix + y` | Claude per-dir popup (auto-spawn/reattach by cwd MD5) |
 | `prefix + o` | sessionx fuzzy picker |
-| `prefix + a` | **AI chat menu**: Inkling, Qwen4 or Flint through `ask` (pi, read-only tools, a conversation per model and directory), then the older Ollama models. Rex: `ctrl+space a` opens Inkling. |
+| `prefix + a` | **AI chat menu**: Inkling, Qwen4 or Flint through `ask` (pi, read-only tools, a conversation per model and directory), then the older Ollama models. Rex: `ctrl+space a` opens the same picker (fzf; Ollama chats there don't persist). |
 | `prefix + ?` | this cheat sheet |
 
 ## Copy / scroll / clear
