@@ -1,5 +1,38 @@
 # Changelog
 
+## 2026-12-09
+
+- Hammerspoon moves to Hammerspoon 2 (1.0.0 beta, JavaScript, macOS 27).
+  There is no converter, so every module was ported by hand from Lua to
+  `hammerspoon/*.js`, linked into `~/.config/Hammerspoon2/`. The Brewfile
+  swaps the `hammerspoon` cask for `hammerspoon/tap/hammerspoon2`; linkall
+  removes the old `~/.hammerspoon/*.lua` links. Running both apps was
+  rejected: two agents menus, two SketchyBar pollers and two Keynote
+  controllers fighting over `aerospace enable`.
+- AeroSpace bindings now open `hammerspoon2://` URLs, the scheme v2 registers.
+- Modules export `start()` and have no load-time side effects, so the tests
+  run them under node (Lua is no longer needed for them). `proc.js` wraps
+  `hs.task.runAsync`, which rejects on a non-zero exit, back into exit codes,
+  and adds a timeout: a hung `rex do` used to leave the agents menu's busy
+  flag set forever.
+- Found live: Rex's JSON writes an empty Lua table as `{}`. v1's `ipairs`
+  walked it as an empty list; JS `for…of` threw on every refresh. All Rex
+  lists now go through `list()`, with a test on that shape.
+- The Keynote controller serializes its `aerospace enable` calls, since v2's
+  calls are async and a launch plus an activation arrive together. The
+  restore at reload or quit blocks in `hs.onShutdown`, the one place v2
+  still allows synchronous work before tasks are killed. Two races that async
+  opened (both raised in review): a reload landing while `enable off` is
+  still answering now blocks on that call and restores only an off that took
+  effect, not a hand-made pause; and a reply from an AeroSpace that has since
+  relaunched is discarded instead of claiming the new process's pause.
+- linkall removes the retired `~/.hammerspoon/*.lua` paths only when they are
+  links. A regular file there may hold local edits; it is reported and kept,
+  and reconcile-check flags it as drift.
+- The SketchyBar reveal skips itself when `sketchybar` is not installed,
+  instead of failing a task on every edge crossing. Denied Notifications or
+  Location grants are logged with the setting to change.
+
 ## 2026-12-05
 
 - The Hammerspoon agents menu reads Rex instead of tmux. One

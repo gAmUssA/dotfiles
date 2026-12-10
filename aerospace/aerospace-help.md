@@ -152,5 +152,5 @@ press, and everything else is occasional.
   to always tile, add a `run = 'layout tiling'` rule in `aerospace.toml`.
 - Caps Lock is deliberately untouched: it is the EN/RU switch.
 
-Config: `aerospace/aerospace.toml` · HUD: `hammerspoon/aerospace_hud.lua` ·
+Config: `aerospace/aerospace.toml` · HUD: `hammerspoon/aerospace_hud.js` ·
 tmux equivalent: `prefix + ?`

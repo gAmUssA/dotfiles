@@ -6,6 +6,7 @@ tap "confluentinc/tap"
 tap "derailed/k9s"
 tap "etolbakov/taps"
 tap "gamussa/worksync", "https://github.com/gAmUssA/homebrew-worksync"
+tap "hammerspoon/tap"
 tap "hashicorp/tap"
 tap "hmans/beans"
 tap "kong/deck"
@@ -586,8 +587,8 @@ cask "ghostty"
 cask "gitup-app"
 # Web browser
 cask "google-chrome"
-# Desktop automation application
-cask "hammerspoon"
+# Desktop automation, scripted in JavaScript (Hammerspoon 2; needs macOS 27)
+cask "hammerspoon/tap/hammerspoon2"
 # Vector graphics editor
 cask "inkscape"
 # CLI HTTP and GraphQL Client

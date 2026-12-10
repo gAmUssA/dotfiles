@@ -76,9 +76,9 @@ still exits 0.
 DS9 was configured months ago and the repo has moved since. This is **not** the
 fresh-install path: on a machine in use, `linkall.sh` is destructive.
 
-It `rm -f`s every path it is about to relink, and it also deletes a few retired
-Hammerspoon modules (`caffeine.lua`, `ollama.lua`, `claude_sessions.lua`) so an
-old copy cannot keep loading. Anything that drifted from a symlink into a
+It `rm -f`s every path it is about to relink, and it also deletes every
+Hammerspoon 1 module link in `~/.hammerspoon` (the Lua config was retired for
+Hammerspoon 2) so an old copy cannot keep loading. Anything that drifted from a symlink into a
 **regular file** is deleted with no backup and no diff — and tools do convert
 them: tmux-assistant-resurrect and Paseo have each done it to
 `claude/settings.json`. The local edits in that file are the ones that exist
@@ -478,7 +478,17 @@ script can make for you. Skip these and every keybinding is silently dead:
 |---|---|---|
 | AeroSpace | **Accessibility** | moving and focusing windows |
 | Karabiner-Elements | **Input Monitoring** (both `karabiner_grabber` and `karabiner_observer`) | remapping keys at all |
-| Hammerspoon | **Accessibility** | the AeroSpace HUD overlay |
+| Hammerspoon 2 | **Accessibility** | the AeroSpace HUD overlay and window picker |
+
+Hammerspoon 2 asks for its config folder on first launch: pick
+`~/.config/Hammerspoon2`, where `linkall.sh` has already linked `init.js` (run
+linkall first). Allow its **Notifications** and **Location** prompts too: the
+Wi-Fi join/leave notice needs both, Location only for the network name. A
+denied grant is logged to `/tmp/hammerspoon.log` with the setting to change.
+Leave its **Launch at login** setting on (onboarding turns it on), or the
+menu and every AeroSpace URL handler are gone after the next restart; it shows
+as "Hammerspoon 2" in System Settings → General → Login Items.
+Hammerspoon 1 (`Hammerspoon.app`) is retired; uninstall it if it is still there.
 
 The Hammerspoon agents menu jumps to a Rex pane through a Rex client action,
 which needs Rex's **Remote Control** setting (off by default). Without it the
@@ -1065,9 +1075,9 @@ Then the parts no script can do, in this order:
 2. **Rex** — install the beta app by hand (step 2; there is no cask) and launch
    it only after `linkall.sh`. Turn on its Remote Control setting, which the
    Hammerspoon agents menu needs to jump to a pane.
-3. **TCC grants** — Accessibility for AeroSpace and Hammerspoon, Input
+3. **TCC grants** — Accessibility for AeroSpace and Hammerspoon 2, Input
    Monitoring for both Karabiner binaries. Nothing keyboard-related works until
-   these are set.
+   these are set. Point Hammerspoon 2's onboarding at `~/.config/Hammerspoon2`.
 4. **Ilya Birman keyboard layout** — the custom bundle is restored by
    `prefs-restore.sh`; log out and back in, then verify both EN/RU sources.
 5. **Always-on host only** (step 6) — Ethernet reservation, hostname,
