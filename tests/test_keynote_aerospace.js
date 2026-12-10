@@ -131,6 +131,17 @@ async function main() {
     assert.equal(relaunch.controller.ownsPause, true, "and that pause is owned")
     count++
 
+    // ...and Hammerspoon reloads before the dead process's off answers: its
+    // success is not ours to undo on the new process.
+    const relaunchThenReload = racing()
+    relaunchThenReload.controller.pause()
+    await tick()
+    relaunchThenReload.controller.forget()
+    relaunchThenReload.controller.resumeNow(relaunchThenReload.runSync, () => ({code: 0}))
+    assert.equal(relaunchThenReload.calls.join(","), "off!", "shutdown after a relaunch does not enable the new process")
+    assert.equal(relaunchThenReload.errors.length, 0, "and reports nothing")
+    count++
+
     console.log(`PASS: ${count} Keynote/AeroSpace controller scenarios`)
 }
 

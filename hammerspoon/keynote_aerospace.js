@@ -37,7 +37,7 @@ function newController(run, report, changed) {
             const result = await run(value, failIfNoop)
             return closed || gen !== generation ? null : result
         } finally {
-            inFlight = null
+            if (gen === generation) inFlight = null
         }
     }
 
@@ -81,6 +81,7 @@ function newController(run, report, changed) {
     // and so is any result still on its way back from it.
     controller.forget = () => {
         generation++
+        inFlight = null // a call still running belongs to the dead process
         controller.ownsPause = false
     }
 
