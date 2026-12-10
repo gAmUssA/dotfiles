@@ -23,6 +23,8 @@ The deterministic parts run under node, through `scripts/run-tests.sh`:
 - `tests/test_keynote_aerospace.sh`: the pause/restore controller.
 - `tests/test_hammerspoon_helpers.sh`: `proc.js` exit codes, the window
   picker's rows, and the SketchyBar reveal's poll step.
+- `tests/test_linkall_hammerspoon.sh`: linkall links `~/.config/Hammerspoon2`
+  and removes retired Lua links without deleting a regular file.
 
 Each module's `start()` drives a macOS GUI through Hammerspoon 2 and falls under
 the platform-bound testing carve-out. The Validation sections below cover the

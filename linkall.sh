@@ -239,7 +239,17 @@ ln -s ~/projects/dotfiles/hammerspoon/aerospace_windows.js ~/.config/Hammerspoon
 ln -s ~/projects/dotfiles/hammerspoon/keynote_aerospace.js ~/.config/Hammerspoon2/keynote_aerospace.js
 ln -s ~/projects/dotfiles/hammerspoon/sketchybar_reveal.js ~/.config/Hammerspoon2/sketchybar_reveal.js
 # Hammerspoon 1 (Lua) is retired: drop its links so a leftover copy loads nothing.
-rm -f ~/.hammerspoon/init.lua ~/.hammerspoon/caffeine.lua ~/.hammerspoon/ollama.lua ~/.hammerspoon/claude_sessions.lua ~/.hammerspoon/agents.lua ~/.hammerspoon/aerospace_hud.lua ~/.hammerspoon/aerospace_windows.lua ~/.hammerspoon/keynote_aerospace.lua ~/.hammerspoon/sketchybar_reveal.lua
+# Only links go. A regular file there may hold local edits, so it is reported
+# and left alone (reconcile-check.sh flags it as drift too).
+retired_hammerspoon="init caffeine ollama claude_sessions agents aerospace_hud aerospace_windows keynote_aerospace sketchybar_reveal"
+for m in $retired_hammerspoon; do
+  f="$HOME/.hammerspoon/$m.lua"
+  if [ -L "$f" ]; then
+    rm -f "$f"
+  elif [ -e "$f" ]; then
+    echo "skip: ~/.hammerspoon/$m.lua is a regular file, not a link; union any local edits into hammerspoon/*.js, then delete it" >&2
+  fi
+done
 
 ls -lah ~/.zshrc
 ls -lah ~/.gitconfig

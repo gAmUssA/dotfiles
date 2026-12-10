@@ -21,7 +21,14 @@
 - The Keynote controller serializes its `aerospace enable` calls, since v2's
   calls are async and a launch plus an activation arrive together. The
   restore at reload or quit blocks in `hs.onShutdown`, the one place v2
-  still allows synchronous work before tasks are killed.
+  still allows synchronous work before tasks are killed. Two races that async
+  opened (both raised in review): a reload landing while `enable off` is
+  still answering now blocks on that call and restores only an off that took
+  effect, not a hand-made pause; and a reply from an AeroSpace that has since
+  relaunched is discarded instead of claiming the new process's pause.
+- linkall removes the retired `~/.hammerspoon/*.lua` paths only when they are
+  links. A regular file there may hold local edits; it is reported and kept,
+  and reconcile-check flags it as drift.
 - The SketchyBar reveal skips itself when `sketchybar` is not installed,
   instead of failing a task on every edge crossing. Denied Notifications or
   Location grants are logged with the setting to change.

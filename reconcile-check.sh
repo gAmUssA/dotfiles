@@ -68,6 +68,18 @@ while IFS= read -r line; do
   fi
 done < <(grep -E '^[[:space:]]*ln -s ' linkall.sh)
 
+# Retired Hammerspoon 1 modules: linkall.sh removes their links but leaves a
+# regular file, which may hold local edits. The list comes from linkall.sh.
+retired=$(sed -n 's/^retired_hammerspoon="\(.*\)"$/\1/p' linkall.sh)
+[ -z "$retired" ] && { note "cannot read retired_hammerspoon from linkall.sh — check it by hand"; drift=1; }
+for m in $retired; do
+  f="$HOME/.hammerspoon/$m.lua"
+  if [ -e "$f" ] && [ ! -L "$f" ]; then
+    note "REGULAR FILE  ~/.hammerspoon/$m.lua  <- retired Hammerspoon 1 module; union its edits into hammerspoon/*.js, then delete it"
+    drift=1
+  fi
+done
+
 # ------------------------------------------------------------------ Homebrew
 head2 "Homebrew"
 if command -v brew >/dev/null; then

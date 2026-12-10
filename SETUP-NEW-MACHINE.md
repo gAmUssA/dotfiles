@@ -485,6 +485,9 @@ Hammerspoon 2 asks for its config folder on first launch: pick
 linkall first). Allow its **Notifications** and **Location** prompts too: the
 Wi-Fi join/leave notice needs both, Location only for the network name. A
 denied grant is logged to `/tmp/hammerspoon.log` with the setting to change.
+Leave its **Launch at login** setting on (onboarding turns it on), or the
+menu and every AeroSpace URL handler are gone after the next restart; it shows
+as "Hammerspoon 2" in System Settings → General → Login Items.
 Hammerspoon 1 (`Hammerspoon.app`) is retired; uninstall it if it is still there.
 
 The Hammerspoon agents menu jumps to a Rex pane through a Rex client action,
