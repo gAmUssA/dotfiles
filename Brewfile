@@ -497,14 +497,18 @@ brew "vjeantet/tap/alerter", trusted: true
 cask "1password-cli"
 # GPU-accelerated terminal emulator
 # Enable Windows-like alt-tab
-# Tiling WM, float-by-default. Leader: tap right Command (Karabiner -> f18).
-# Config: aerospace/aerospace.toml, cheat sheet: aerospace/aerospace-help.md
-cask "nikitabobko/tap/aerospace"
-# Outline on the focused window; AeroSpace starts it (after-startup-command)
-brew "FelixKratz/formulae/borders"
-# Menu bar replacement (Bartender's job); config in sketchybar/, linked by linkall
-brew "FelixKratz/formulae/sketchybar"
-cask "font-sketchybar-app-font"   # must match the version of sketchybar/icon_map.sh
+# The window manager and the menu-bar pill stay off the always-on hosts (ds9,
+# daystrom). linkall still links their configs there; nothing reads them.
+unless %w[ds9 daystrom].include?(`scutil --get LocalHostName 2>/dev/null`.strip.downcase)
+  # Tiling WM, float-by-default. Leader: tap right Command (Karabiner -> f18).
+  # Config: aerospace/aerospace.toml, cheat sheet: aerospace/aerospace-help.md
+  cask "nikitabobko/tap/aerospace"
+  # Outline on the focused window; AeroSpace starts it (after-startup-command)
+  brew "FelixKratz/formulae/borders"
+  # Menu bar replacement (Bartender's job); config in sketchybar/, linked by linkall
+  brew "FelixKratz/formulae/sketchybar"
+  cask "font-sketchybar-app-font"   # must match the version of sketchybar/icon_map.sh
+end
 cask "alt-tab"
 # Agentic-first issue tracker
 cask "hmans/beans/beans", trusted: true

@@ -94,6 +94,11 @@ function keynoteRunning() {
 
 // Hammerspoon glue (platform-bound; see hammerspoon/README.md).
 function start() {
+    // Without AeroSpace (ds9, daystrom) every Keynote launch would alert.
+    if (!hs.fs.isFile(AEROSPACE)) {
+        console.warn(`keynote_aerospace: ${AEROSPACE} is not installed; not pausing it for Keynote`)
+        return false
+    }
     // Runs through an HSTask, not proc.run, so shutdown can block on a call
     // still in flight (settle) and read its exit code.
     let current = null
@@ -154,6 +159,7 @@ function start() {
         if (previousShutdown) previousShutdown(reason)
     }
     reconcile()
+    return true
 }
 
 module.exports = {newController, start}

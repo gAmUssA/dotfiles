@@ -142,6 +142,32 @@ async function main() {
     assert.equal(relaunchThenReload.errors.length, 0, "and reports nothing")
     count++
 
+    // start() against a fake `hs`, the platform boundary: with no aerospace
+    // binary it registers nothing, so Keynote launches cannot alert.
+    const warnings = [], listeners = []
+    const realWarn = console.warn
+    console.warn = msg => warnings.push(msg)
+    try {
+        global.hs = {fs: {isFile: () => false}} // no hs.application: touching it throws
+        assert.equal(module_.start(), false, "without AeroSpace the module does not start")
+        assert.equal(warnings.length, 1, "and says why once")
+        assert.match(warnings[0], /aerospace is not installed/)
+        count++
+
+        global.hs = {
+            fs: {isFile: path => path === "/opt/homebrew/bin/aerospace"},
+            application: {on: event => listeners.push(event), matchingBundleID: () => null},
+            onShutdown: null,
+        }
+        assert.equal(module_.start(), true, "with AeroSpace the module starts")
+        assert.equal(listeners.join(","), "didLaunch,didTerminate,didActivate,didLaunch", "and watches Keynote and AeroSpace")
+        assert.equal(typeof global.hs.onShutdown, "function", "and restores on shutdown")
+        count++
+    } finally {
+        console.warn = realWarn
+        delete global.hs
+    }
+
     console.log(`PASS: ${count} Keynote/AeroSpace controller scenarios`)
 }
 

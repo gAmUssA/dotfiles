@@ -1,5 +1,21 @@
 # Changelog
 
+## 2026-12-11
+
+- AeroSpace, borders and SketchyBar (with its font) are no longer installed on
+  the always-on hosts, ds9 and daystrom. The Brewfile skips them there by
+  `LocalHostName`, the pattern daystrom's Ollama service already uses, so
+  `brew bundle` stops reinstalling them. linkall still links their configs on
+  every host: a host-conditional link would make reconcile-check, which reads
+  linkall's literal `ln -s` lines, report the skipped links as missing.
+- The setup runbook now sets `LocalHostName` before the first `brew bundle`
+  on ds9 and daystrom (raised in review). It used to come in step 6, after
+  the bundle had already installed the wrong branch, which `brew bundle`
+  never undoes. Daystrom's Ollama branch had the same gap.
+- `keynote_aerospace.js` skips itself when `aerospace` is missing, as
+  `sketchybar_reveal.js` already did. Before, a Keynote launch on a host
+  without AeroSpace raised "Cannot pause AeroSpace" every time.
+
 ## 2026-12-09
 
 - Hammerspoon moves to Hammerspoon 2 (1.0.0 beta, JavaScript, macOS 27).
