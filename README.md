@@ -82,7 +82,7 @@ Agents:
 
 - `claude/` — shared status line, Stop hook, secret-blocking PreToolUse hook, and the settings-link guard.
 - `junie/` — opt-in Junie lifecycle status in Rex; see [how to enable and verify it](junie/README.md).
-- `agents/statusline-install.sh` — points grok, agy, copilot, pi, and opencode at that same status line. Their own configs stay per-machine.
+- `agents/statusline-install.sh` — points grok, agy, copilot, pi, and opencode at that same status line. For Codex it enables the native Git branch item in `$CODEX_HOME/config.toml` (default `~/.codex/config.toml`). Each terminal shows the branch of its own checkout. Restart Codex after installation.
 - `op/` — `op://` pointers (`agents.refs`) and the 1Password SSH agent allowlist (`ssh-agent.toml`). No secret values.
 - `opencode/`, `pi/`, `copilot/` — the config files safe to share. Generated hook files with absolute paths are not linked; `linkall.sh` re-runs the installers.
 

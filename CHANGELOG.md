@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-12
+
+- The agent status line installer adds the current Git branch to Codex.
+  It keeps existing footer items and leaves an explicitly empty layout disabled.
+
 ## 2026-12-11
 
 - AeroSpace, borders and SketchyBar (with its font) are no longer installed on

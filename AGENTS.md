@@ -218,6 +218,9 @@ problem.
 
 ## Agent status lines
 
+Codex uses its native `tui.status_line` items. The installer adds the Git branch
+to the machine's layout. Keep credentials, project trust and other settings local.
+
 One script, `claude/statusline.sh`, renders the status line for Claude Code,
 grok, agy, copilot, pi and opencode. The first four pipe Claude-shaped JSON to
 a command; pi (`pi/extensions/statusline.ts`, a footer) and opencode
