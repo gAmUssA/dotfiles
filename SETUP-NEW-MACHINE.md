@@ -289,7 +289,15 @@ cd ~/projects/dotfiles
 
 ## 2. Install everything from the Brewfile
 
+On an always-on host (ds9, daystrom), set its name **first**. The Brewfile
+branches on `LocalHostName` (no AeroSpace or SketchyBar there, Ollama as a
+service on daystrom), and `brew bundle` never removes what a wrong name
+installed. Step 6 sets the other two names.
+
 ```bash
+# Always-on hosts only, before the first bundle run:
+sudo scutil --set LocalHostName "ds9"        # or "daystrom"
+
 brew bundle --file=~/projects/dotfiles/Brewfile
 ```
 
@@ -663,7 +671,8 @@ pmset -g | grep -E "autorestart|^ sleep"     # verify
 sudo tailscale up
 # then rename the machine in the Tailscale admin console (Machines → Edit),
 # OR set the hostname BEFORE `tailscale up` and it derives automatically.
-# Use the machine's own name — DS9/ds9 here, Daystrom/daystrom on the Studio:
+# Use the machine's own name — DS9/ds9 here, Daystrom/daystrom on the Studio.
+# LocalHostName was already set before brew bundle (step 2); repeating it is harmless:
 sudo scutil --set ComputerName "DS9"
 sudo scutil --set LocalHostName  "ds9"
 sudo scutil --set HostName       "ds9"
@@ -1066,6 +1075,8 @@ eval "$(/opt/homebrew/bin/brew shellenv)"
 brew install gh && gh auth login          # pick SSH
 mkdir -p ~/projects && git clone https://github.com/gAmUssA/dotfiles.git ~/projects/dotfiles
 cd ~/projects/dotfiles
+# ds9 / daystrom only: the Brewfile branches on this name, so set it first
+sudo scutil --set LocalHostName "ds9"     # or "daystrom"
 brew bundle --file=Brewfile
 sh linkall.sh
 sh macos-defaults.sh && sh prefs-restore.sh

@@ -8,6 +8,10 @@
   `brew bundle` stops reinstalling them. linkall still links their configs on
   every host: a host-conditional link would make reconcile-check, which reads
   linkall's literal `ln -s` lines, report the skipped links as missing.
+- The setup runbook now sets `LocalHostName` before the first `brew bundle`
+  on ds9 and daystrom (raised in review). It used to come in step 6, after
+  the bundle had already installed the wrong branch, which `brew bundle`
+  never undoes. Daystrom's Ollama branch had the same gap.
 - `keynote_aerospace.js` skips itself when `aerospace` is missing, as
   `sketchybar_reveal.js` already did. Before, a Keynote launch on a host
   without AeroSpace raised "Cannot pause AeroSpace" every time.
