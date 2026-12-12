@@ -79,12 +79,28 @@ main() (
   mkdir -p "$home/.grok" "$home/.copilot" "$bin" "$fake/pi/extensions" "$fake/opencode/statusline"
   : >"$fake/pi/extensions/statusline.ts"
   : >"$fake/opencode/statusline/tui.tsx"
-  for cli in grok agy copilot pi opencode; do printf '#!/bin/sh\n' >"$bin/$cli"; chmod +x "$bin/$cli"; done
+  for cli in codex grok agy copilot pi opencode; do printf '#!/bin/sh\n' >"$bin/$cli"; chmod +x "$bin/$cli"; done
   printf '[ui]\nyolo = false\n' >"$home/.grok/config.toml"
   printf '{"hooks":{"SessionStart":[]}}\n' >"$home/.copilot/settings.json"
-  install() { HOME="$home" DOTFILES="$fake" PATH="$bin:/usr/bin:/bin:/opt/homebrew/bin" bash "$repo/agents/statusline-install.sh"; }
+  local codex_home="$sandbox/codex home"
+  install() { HOME="$home" CODEX_HOME="$codex_home" DOTFILES="$fake" PATH="$bin:/usr/bin:/bin:/opt/homebrew/bin" bash "$repo/agents/statusline-install.sh"; }
 
   install >/dev/null
+  local cfg="$codex_home/config.toml"
+  grep -Fqx 'status_line = ["git-branch", "model-with-reasoning", "current-dir", "thread-name"]' "$cfg" || fail "Codex branch missing"
+  printf '[tui]\ntheme = "dark"\n[tui.other]\nvalue = 42\n' >"$cfg"
+  install >/dev/null
+  grep -Fq 'status_line = ["git-branch",' "$cfg" || fail "Codex existing table missed the branch"
+  grep -Fqx 'theme = "dark"' "$cfg" || fail "Codex lost the theme"
+  printf '[tui]\nstatus_line = []\n' >"$cfg"
+  install >/dev/null
+  grep -Fqx 'status_line = []' "$cfg" || fail "Codex enabled a disabled footer"
+  printf '[tui] # preferences\ntheme = "dark"\nstatus_line = [\n  "model",\n]\n[other]\nvalue = 42\n' >"$cfg"
+  install >/dev/null
+  grep -Fq 'status_line = ["git-branch",' "$cfg" || fail "Codex custom layout lost branch"
+  grep -Fqx '  "model",' "$cfg" || fail "Codex lost custom item"
+  grep -Fqx 'value = 42' "$cfg" || fail "Codex lost unrelated setting"
+  cp "$cfg" "$sandbox/expected"
   [[ $(grep -c '^\[ui\.status_line\]' "$home/.grok/config.toml") == 1 ]] || fail "grok block missing"
   grep -q '^yolo = false$' "$home/.grok/config.toml" || fail "grok lost existing keys"
   # shellcheck disable=SC2088 # the literal ~ is what copilot is meant to expand
@@ -93,15 +109,21 @@ main() (
   [[ $(jq -r '.statusLine.type' "$home/.gemini/antigravity-cli/settings.json") == command ]] || fail "agy statusLine"
   [[ $(readlink "$home/.pi/agent/extensions/statusline.ts") == "$fake/pi/extensions/statusline.ts" ]] || fail "pi link"
   [[ $(readlink "$home/.config/opencode/plugins/dotfiles-statusline") == "$fake/opencode/statusline" ]] || fail "opencode link"
-  printf 'PASS: installer configures all five CLIs and keeps their other settings\n'
+  printf 'PASS: installer configures all six CLIs and keeps their other settings\n'
 
   local before after
   before=$(cd "$home" && find . -type f -exec shasum {} + | sort)
   out=$(install)
   after=$(cd "$home" && find . -type f -exec shasum {} + | sort)
+  cmp "$cfg" "$sandbox/expected" || fail "Codex changed on second run"
   [[ "$before" == "$after" ]] || fail "second run changed files"
   grep -q '^linked\|^set ' <<<"$out" && fail "second run reported changes: $out"
   printf 'PASS: a second run changes nothing\n'
+
+  printf '[tui\n' >"$cfg"
+  status=0; install > /dev/null 2>"$sandbox/err" || status=$?
+  [[ $status -ne 0 && $(cat "$cfg") == '[tui' ]] || fail "broken Codex TOML was accepted or rewritten"
+  cp "$sandbox/expected" "$cfg"
 
   # A regular file where a link belongs is someone's local edit: refuse it.
   rm "$home/.pi/agent/extensions/statusline.ts"

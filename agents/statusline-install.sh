@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
-# Point every agent CLI's status line at the shared claude/statusline.sh.
+# Configure agent status lines. Codex uses native footer items.
 #
 # The configs edited here are per-machine files the repo does not track (they
 # also hold trusted folders, tessl hooks with absolute paths, login state), so
 # instead of linking them this sets one key in each and leaves the rest alone.
 # Idempotent; a CLI that is not installed is skipped. Run by linkall.sh.
 #
+#   codex     $CODEX_HOME/config.toml                 [tui] status_line
 #   grok      ~/.grok/config.toml                     [ui.status_line] (added only if absent)
 #   agy       ~/.gemini/antigravity-cli/settings.json .statusLine
 #   copilot   ~/.copilot/settings.json                .statusLine
@@ -61,8 +62,15 @@ install_opencode() {
   link "$DOTFILES/opencode/statusline" "$HOME/.config/opencode/plugins/dotfiles-statusline"
 }
 
+install_codex() {
+  local cfg="${CODEX_HOME:-$HOME/.codex}/config.toml"
+  uv run --no-project --no-python-downloads --no-cache --python '>=3.11' \
+    "$(dirname "${BASH_SOURCE[0]}")/codex-statusline.py" "$cfg"
+}
+
 main() {
   local failed=0
+  if command -v codex >/dev/null 2>&1; then install_codex || failed=1; else echo "skip    codex (not installed)"; fi
   if command -v grok >/dev/null 2>&1; then install_grok || failed=1; else echo "skip    grok (not installed)"; fi
   if command -v agy >/dev/null 2>&1; then
     set_json_statusline "$HOME/.gemini/antigravity-cli/settings.json" \
