@@ -155,6 +155,10 @@ an inner one ever sees it. Each modifier family has exactly one owner:
 | **Ctrl+Alt** | tmux + Rex (panes, tabs, sessions) | terminals and desktops leave it free |
 | **f18 leader** (tap right Command) | AeroSpace (`aerospace/aerospace.toml`) | OS-level WM — must not touch Ctrl+Alt |
 
+AeroSpace and SketchyBar are not installed on the always-on hosts (ds9,
+daystrom): the Brewfile skips them by `LocalHostName`, and the Hammerspoon
+modules that drive them skip themselves when the binary is missing.
+
 AeroSpace uses a **leader**, not a held modifier: Karabiner turns a *tap* of
 right Command into `f18` (holding it is still Command), and `f18` enters aero
 mode where bare keys act and Shift gives the move-variants. A held four-modifier

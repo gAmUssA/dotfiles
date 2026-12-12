@@ -472,7 +472,10 @@ Worth skipping on the way over: `~/Library/Fonts` also holds X11 leftovers
 ### Desktop environment — AeroSpace, Karabiner, Hammerspoon
 
 All three are in the Brewfile, but each needs a TCC permission grant that no
-script can make for you. Skip these and every keybinding is silently dead:
+script can make for you. Skip these and every keybinding is silently dead.
+The always-on hosts (ds9, daystrom) get no AeroSpace or SketchyBar: the
+Brewfile skips them by `LocalHostName`, Hammerspoon's Keynote and SketchyBar
+modules skip themselves, and the AeroSpace grant and checks below do not apply.
 
 | App | System Settings → Privacy & Security → | Why |
 |---|---|---|
@@ -1075,7 +1078,7 @@ Then the parts no script can do, in this order:
 2. **Rex** — install the beta app by hand (step 2; there is no cask) and launch
    it only after `linkall.sh`. Turn on its Remote Control setting, which the
    Hammerspoon agents menu needs to jump to a pane.
-3. **TCC grants** — Accessibility for AeroSpace and Hammerspoon 2, Input
+3. **TCC grants** — Accessibility for AeroSpace (not on ds9 or daystrom) and Hammerspoon 2, Input
    Monitoring for both Karabiner binaries. Nothing keyboard-related works until
    these are set. Point Hammerspoon 2's onboarding at `~/.config/Hammerspoon2`.
 4. **Ilya Birman keyboard layout** — the custom bundle is restored by

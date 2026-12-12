@@ -67,6 +67,8 @@ An existing manual pause is preserved. Normal Hammerspoon reloads and quits
 restore an owned pause (synchronously, in `hs.onShutdown`); loading again pauses for an already-running Keynote.
 If Hammerspoon crashes or is force-quit while it owns the pause, restore manually
 with `aerospace enable on`. Errors appear in Hammerspoon Console and an alert.
+Where AeroSpace is not installed (ds9, daystrom) the module logs one warning
+and does not start, so a Keynote launch there raises no alert.
 
 ## Validation
 
