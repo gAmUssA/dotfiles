@@ -599,10 +599,10 @@ cost ~20% decode speed on muse-glimmer MLX (55 vs 67 tok/s) for less memory.
 download with `hf download <repo> --local-dir`). Three things that are off or
 missing by default and each cost real speed:
 
-- **Native kernels:** the stable bottle ships without them; check with
-  `$(brew --prefix)/opt/omlx/libexec/bin/python -c "from omlx.custom_kernels
-  import native_kernel_status as s; print(s())"` — `qwen35_prefill` must be
-  True for Qwen3.x. The Brewfile builds HEAD `--with-custom-kernel` (needs Xcode).
+- **Native kernels:** `qwen35_prefill` must be available for Qwen3.x, or it
+  falls back to a slow prefill path. Daystrom now runs the desktop app; the
+  Homebrew formula (HEAD `--with-custom-kernel`) was dropped from the Brewfile
+  so it cannot start a second server on port 8000.
 - **Multi-token prediction:** `mtp_enabled` defaults to false. Set it per model
   in `~/.omlx/model_settings.json` (`{"version":1,"models":{"<id>":
   {"mtp_enabled":true}}}`) with the service stopped, then restart: 25 → 47
@@ -943,7 +943,7 @@ One engine at a time (see the next section for why). Installs, as run here:
 
 | Engine | Install | Notes |
 |---|---|---|
-| oMLX | `brew bundle` (tap `jundot/omlx`) | A menu-bar app that owns the server; models in `~/.omlx` |
+| oMLX | The desktop app from github.com/jundot/omlx, not Homebrew | A menu-bar app that owns the server; models in `~/.omlx` |
 | Splash | `brew install incoai/tap/splash` | Serves only Qwen3.x and Flint, not Qwen4 or Inkling; serve with `splash serve --model <repo> --port 8100` |
 | MTPLX | `brew install youssofal/mtplx/mtplx` (a tap) | Native MTP speculative decoding; here it serves Inkling's MTP head on port 8001. 2.13.0 was used; 2.13.3 was available |
 | rec | `curl -fsSL https://raw.githubusercontent.com/recursive-oss/rec/main/install.sh \| SHELL=/bin/sh bash`, then `rec update -y` and `rec pull` | Flint; `rec doctor` names the revision. 0.1.3 is the first release that runs Flint 1.1 |

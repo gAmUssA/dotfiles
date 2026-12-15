@@ -9,6 +9,8 @@
   `brew bundle` never uninstalls, so on a laptop run
   `brew uninstall --cask aerospace font-sketchybar-app-font` and
   `brew uninstall borders sketchybar`, then `brew untap nikitabobko/tap FelixKratz/formulae`.
+- oMLX is no longer a Brewfile formula on daystrom. The desktop app owns the
+  server on port 8000, and the formula would have started a second one.
 
 ## 2026-12-12
 
