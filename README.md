@@ -9,7 +9,7 @@ Three mechanisms, because three different things store state:
 
 | What | How |
 |---|---|
-| Text configs (zsh, tmux, Rex, Ghostty, Claude, AeroSpace, Karabiner, …) | symlinks from `linkall.sh` |
+| Text configs (zsh, tmux, Rex, Ghostty, Claude, Karabiner, …) | symlinks from `linkall.sh` |
 | GUI app plists (Bartender, PopClip, iStat, iTerm2, …) | `prefs-backup.sh` / `prefs-restore.sh` |
 | macOS itself (Dock, Finder, keyboard, trackpad, …) | `macos-defaults.sh` |
 
@@ -72,10 +72,8 @@ Daily shell and terminal:
 Window management and keys. One owner per modifier family; the table and the
 Karabiner traps are in `AGENTS.md`.
 
-- `aerospace/` — float-by-default workspaces. Leader is `f18`, which Karabiner emits on a *tap* of right Command (hold stays Control). Tiling is opt-in per window.
-- `karabiner/` — the complex modification that produces that tap, plus the simple mods (`caps_lock` → `f19` for the EN/RU switch, `right_control` → `right_option`).
-- `hammerspoon/` — Hammerspoon 2 (JavaScript) config: agents menu (coding agents in Rex panes with their reported status, grouped by session; click to jump), the AeroSpace mode HUD, the window finder, and the Keynote pause below. Keep-awake is Vorssaint's job.
-- `sketchybar/` — workspace pill. Hammerspoon 2 reveals it.
+- `karabiner/` — the complex modification that makes right Command a Control, plus the simple mods (`caps_lock` → `f19` for the EN/RU switch, `right_control` → `right_option`).
+- `hammerspoon/` — Hammerspoon 2 (JavaScript) config: agents menu (coding agents in Rex panes with their reported status, grouped by session; click to jump). Keep-awake is Vorssaint's job.
 - `keyboard-layouts/` + `keyboard-layouts.sh` — the customized Birman EN/RU layouts, with backup, compare, and restore.
 
 Agents:
@@ -93,12 +91,6 @@ Other:
 - `tmux-paste-image.sh` — clipboard image to `/image <path>`. Not bound; Claude Code pastes images itself.
 - `ollama-restore.sh` — local-model restore. The benchmarks and their results live in [gAmUssA/agent-bench](https://github.com/gAmUssA/agent-bench) ([gamov.io/agent-bench](https://gamov.io/agent-bench)); this repo only carries the provider and model setup they read (`pi/models.json`, `opencode/opencode.json`).
 - `capture4k.sh`, `obs4k.sh` — capture helpers for this desk, not part of machine setup.
-
-## Keynote presentations
-
-Hammerspoon 2 pauses AeroSpace automatically while Keynote is running and
-restores it when Keynote quits. See [behavior and validation](hammerspoon/README.md)
-for manual-pause handling and the platform-bound GUI testing procedure.
 
 ### App preferences (Bartender, iStat Menus, PopClip, Marked, TaskPaper, Cyberduck, iTerm2)
 

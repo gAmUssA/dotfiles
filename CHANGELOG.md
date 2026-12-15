@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-12-15
+
+- AeroSpace is removed, with everything that existed for it: the SketchyBar
+  workspace pill and its font, borders, the Hammerspoon HUD, window picker,
+  Keynote pause and pill reveal, and the `f18` leader in Karabiner. Right
+  Command is still Control. `linkall.sh` removes the links older runs made;
+  `brew bundle` never uninstalls, so on a laptop run
+  `brew uninstall --cask aerospace font-sketchybar-app-font` and
+  `brew uninstall borders sketchybar`, then `brew untap nikitabobko/tap FelixKratz/formulae`.
+
 ## 2026-12-12
 
 - The agent status line installer adds the current Git branch to Codex.

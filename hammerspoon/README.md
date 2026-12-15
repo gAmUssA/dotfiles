@@ -9,10 +9,6 @@ Any `.js` change here reloads the config.
 | Module | Does |
 |---|---|
 | `agents.js` | 🤖 menu of coding agents in Rex panes (below) |
-| `keynote_aerospace.js` | pauses AeroSpace while Keynote runs (below) |
-| `aerospace_hud.js` | names the AeroSpace command that just ran (`hammerspoon2://aerospace-hud`) |
-| `aerospace_windows.js` | fuzzy picker over every AeroSpace window (`hammerspoon2://aerospace-windows`) |
-| `sketchybar_reveal.js` | shows the SketchyBar pill while the pointer is at the bottom edge |
 | `proc.js` | runs a program and resolves to `{code, stdout, stderr}` |
 
 ## Tests and the platform-bound carve-out
@@ -20,19 +16,14 @@ Any `.js` change here reloads the config.
 The deterministic parts run under node, through `scripts/run-tests.sh`:
 
 - `tests/test_agents_menu.sh`: which pane is an agent, and the menu built from it.
-- `tests/test_keynote_aerospace.sh`: the pause/restore controller.
-- `tests/test_hammerspoon_helpers.sh`: `proc.js` exit codes, the window
-  picker's rows, and the SketchyBar reveal's poll step.
-- `tests/test_linkall_hammerspoon.sh`: linkall links `~/.config/Hammerspoon2`
-  and removes retired Lua links without deleting a regular file.
+- `tests/test_hammerspoon_helpers.sh`: `proc.js` exit codes.
+- `tests/test_linkall_hammerspoon.sh`: linkall links `~/.config/Hammerspoon2`,
+  removes retired Lua links without deleting a regular file, and removes the
+  links of the retired AeroSpace and SketchyBar modules.
 
 Each module's `start()` drives a macOS GUI through Hammerspoon 2 and falls under
-the platform-bound testing carve-out. The Validation sections below cover the
-agents menu and the Keynote pause. For the HUD, run
-`open -g "hammerspoon2://aerospace-hud?msg=Focus%20left&key=Hyper%2Bh"`: a
-dark rounded panel with both lines appears for about a second on the screen
-under the pointer. For the picker, press AERO mode + `w` with AeroSpace
-running: every window is listed, and choosing one focuses it.
+the platform-bound testing carve-out. The Validation section below covers the
+agents menu.
 
 Type-check the modules against the API of the installed version before a
 change, with TypeScript from any scratch directory:
@@ -48,45 +39,6 @@ where `shim.d.ts` declares `module` and `require`
 
 `hs2` (the CLI) evaluates JavaScript in the running config, for example
 `echo 'require("./agents.js").menu.title' | hs2 --no-prompt`.
-
-# Keynote and AeroSpace
-
-`keynote_aerospace.js` pauses AeroSpace while Keynote is running, including
-editing and time spent in other apps. Quit Keynote with Command-Q to restore
-AeroSpace. Closing its document window alone does not quit Keynote.
-Both Keynote Creator Studio (`com.apple.Keynote`) and standalone Keynote
-(`com.apple.iWork.Keynote`) are recognized.
-
-This avoids [AeroSpace #804](https://github.com/nikitabobko/AeroSpace/issues/804),
-which can hide a Keynote slideshow as soon as it starts. A floating-window rule
-does not avoid the bug. Launch/quit detection avoids relying on a fullscreen
-event that may arrive after AeroSpace has already interfered.
-
-The module restores AeroSpace only when its own pause command succeeded.
-An existing manual pause is preserved. Normal Hammerspoon reloads and quits
-restore an owned pause (synchronously, in `hs.onShutdown`); loading again pauses for an already-running Keynote.
-If Hammerspoon crashes or is force-quit while it owns the pause, restore manually
-with `aerospace enable on`. Errors appear in Hammerspoon Console and an alert.
-Where AeroSpace is not installed (ds9, daystrom) the module logs one warning
-and does not start, so a Keynote launch there raises no alert.
-
-## Validation
-
-Run `bash tests/test_keynote_aerospace.sh` from the repository root for the
-controller's process-boundary tests (node, installed through the Brewfile).
-The Hammerspoon app watcher, shutdown callback and real slideshow are covered
-by the platform-bound testing carve-out: they need a macOS GUI session with
-Hammerspoon 2 Accessibility access. Validate those as follows:
-
-1. With AeroSpace enabled, open Keynote. Expect the pause alert and AeroSpace's
-   menu to show it is disabled. Start a fullscreen slideshow; it must stay up.
-2. Switch apps while Keynote remains open. AeroSpace must remain paused.
-3. Reload Hammerspoon with Keynote open. AeroSpace must end paused. Quit Keynote;
-   expect the resume alert and working AeroSpace workspace shortcuts.
-4. Run `aerospace enable off` before opening Keynote. Quit Keynote; AeroSpace must
-   remain disabled. Restore it with `aerospace enable on` after this check.
-
-`linkall.sh` installs the module's symlink on new machines.
 
 # Agents menu
 

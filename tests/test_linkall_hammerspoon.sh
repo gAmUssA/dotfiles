@@ -41,6 +41,12 @@ main() (
   printf -- '-- local edit\n' >"$fake_home/.hammerspoon/init.lua"
   mkdir -p "$fake_home/.hammerspoon/Spoons"
 
+  # Links older runs made for retired AeroSpace and SketchyBar (must go).
+  mkdir -p "$fake_home/.config/aerospace" "$fake_home/.config/Hammerspoon2"
+  ln -s "$dotfiles/aerospace/aerospace.toml" "$fake_home/.config/aerospace/aerospace.toml"
+  ln -s "$dotfiles/sketchybar" "$fake_home/.config/sketchybar"
+  ln -s "$dotfiles/hammerspoon/keynote_aerospace.js" "$fake_home/.config/Hammerspoon2/keynote_aerospace.js"
+
   HOME="$fake_home" PATH="$sandbox/bin:/usr/bin:/bin" \
     sh "$dotfiles/linkall.sh" >/dev/null 2>"$sandbox/stderr" \
     || fail "linkall.sh returned nonzero (exit $?)"
@@ -62,12 +68,16 @@ main() (
     *) fail "grep exited $rc reading linkall.sh's stderr" ;;
   esac
 
-  for m in init proc agents aerospace_hud aerospace_windows keynote_aerospace sketchybar_reveal; do
+  for m in init proc agents; do
     [[ "$(readlink "$fake_home/.config/Hammerspoon2/$m.js")" == "$fake_home/projects/dotfiles/hammerspoon/$m.js" ]] \
       || fail ".config/Hammerspoon2/$m.js in the fake HOME is not linked into the repo"
   done
 
-  echo "ok: linkall.sh links Hammerspoon 2 and retires Hammerspoon 1 safely (3 cases)"
+  for m in .config/aerospace/aerospace.toml .config/sketchybar .config/Hammerspoon2/keynote_aerospace.js; do
+    [[ ! -e "$fake_home/$m" && ! -L "$fake_home/$m" ]] || fail "the retired link ~/$m was left in place"
+  done
+
+  echo "ok: linkall.sh links Hammerspoon 2 and retires Hammerspoon 1, AeroSpace and SketchyBar links safely (4 cases)"
 )
 
 if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then

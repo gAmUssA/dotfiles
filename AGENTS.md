@@ -122,7 +122,7 @@ stays for mosh sessions from a phone.
 - Type-check against the `hammerspoon.d.ts` the app ships
   (`/Applications/Hammerspoon 2.app/Contents/Resources/`) with
   `tsc --allowJs --checkJs`; that catches API drift between betas.
-- The URL scheme is `hammerspoon2://` (AeroSpace bindings use it); the CLI is
+- The URL scheme is `hammerspoon2://`; the CLI is
   `hs2`, reachable only because `init.js` calls `hs.ipc.start()`.
 - `hs.task.runAsync` rejects on a non-zero exit. Go through `proc.js`, which
   resolves to `{code, stdout, stderr}` with a timeout.
@@ -153,25 +153,12 @@ an inner one ever sees it. Each modifier family has exactly one owner:
 |---|---|---|
 | **Alt** | the program in the pane (codex, editors) | multiplexers swallowed it before |
 | **Ctrl+Alt** | tmux + Rex (panes, tabs, sessions) | terminals and desktops leave it free |
-| **f18 leader** (tap right Command) | AeroSpace (`aerospace/aerospace.toml`) | OS-level WM — must not touch Ctrl+Alt |
 
-AeroSpace and SketchyBar are not installed on the always-on hosts (ds9,
-daystrom): the Brewfile skips them by `LocalHostName`, and the Hammerspoon
-modules that drive them skip themselves when the binary is missing.
-
-AeroSpace uses a **leader**, not a held modifier: Karabiner turns a *tap* of
-right Command into `f18` (holding it is still Command), and `f18` enters aero
-mode where bare keys act and Shift gives the move-variants. A held four-modifier
-Hyper was tried first and dropped — holding was awkward and it ate Shift, which
-forced move-to-workspace into a second mode.
-
-The leader key itself moved once, from right **Shift** to right **Command**:
-Shift worked but is a pinky stretch. Right Command is **not** a free key here —
-it is this keyboard's Control — so the remap moved *out* of
-`simple_modifications` and *into* the same complex rule: tap gives `f18`, hold
-gives `left_control`. Nothing is given up, because a bare Control tap meant
-nothing to begin with. The tap window is pinned at 350ms; Karabiner's 1000ms
-default is long enough that a deliberate hold can still register as a tap.
+AeroSpace was removed in December 2026, with the SketchyBar pill, borders and
+the `f18` leader (a tap of right Command) that drove it. Raycast does window
+snapping. Right Command is still this keyboard's Control, through a complex
+rule in `karabiner/karabiner.json`. An OS-level window manager grabs keys
+before iTerm, so if one comes back, keep it off Ctrl+Alt.
 
 Two Karabiner traps, both of which cost a debugging session here:
 
@@ -185,36 +172,23 @@ the JSON shape against Karabiner's docs before re-picking the key.
 **`simple_modifications` run before `complex_modifications`**, and this bit
 twice now. The first attempt bound `right_command` in a complex rule while a
 simple modification was still rewriting it to `left_control` — the complex rule
-never saw the key and the leader silently did nothing. Before binding any key,
+never saw the key and its tap silently did nothing. Before binding any key,
 check the profile's `simple_modifications` *and* every per-device block; a key
 that looks unused in the complex rules may already be claimed one layer up.
 Two keys are remapped there today (`caps_lock` → `f19`, `right_control` →
 `right_option`), so the right-hand modifiers are more spoken for than they look.
 
-To debug a dead binding without guessing, check the two halves separately.
-AeroSpace side: `osascript -e 'tell application "System Events" to key code 79'`
-(79 = f18) then `aerospace list-modes --current` — if it says `aero`, the config
-is fine and the problem is upstream in Karabiner. Karabiner side: a temporary
-`hs.eventtap` logging `getKeyCode()` shows what the key actually emits after
-Karabiner processes it. Do **not** poll for a mode change and ask the user to
-press on cue — a no-show then means "nobody was at the keyboard" just as often
-as it means "broken", and it wasted two rounds here. Record passively, correlate
-after. Stop the eventtap and delete its log when done; it captures keystrokes.
+To debug a dead binding without guessing, see what the key emits: a temporary
+`hs.eventtap` logging `getKeyCode()` shows it after Karabiner processes it. Do
+**not** ask the user to press on cue and poll for the effect — a no-show then
+means "nobody was at the keyboard" just as often as it means "broken", and it
+wasted two rounds here. Record passively, correlate after. Stop the eventtap
+and delete its log when done; it captures keystrokes.
 
 Caps Lock is **not** involved: it maps to `f19` = macOS "Select previous input
 source", the EN/RU switch. Every keyboard's `simple_modifications` does that
 before complex rules run. Do not route a modifier through Caps or language
 switching gets a hold-timeout delay.
-
-AeroSpace grabs keys at the OS level, before iTerm. A Ctrl+Alt binding there
-silently breaks tmux/Rex navigation even though every config file looks fine.
-
-AeroSpace runs **float-by-default**: auto-tiling was tried and rejected, so
-windows stay where they are put and tiling is opt-in per window. Raycast keeps
-snapping duty (Center, halves); AeroSpace covers workspaces, focus and
-display-to-display moves. Do not "fix" the float rule into tiling — it is the
-deliberate choice, recorded after two keymap rewrites that missed the real
-problem.
 
 ## Agent status lines
 
