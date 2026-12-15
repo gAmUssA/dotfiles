@@ -24,8 +24,6 @@ tap "vjeantet/tap"
 brew "act"
 # OpenType text shaping engine
 brew "harfbuzz"
-# Scalable batch and stream data processing
-brew "apache-flink"
 # Companion library to apr, the Apache Portable Runtime library
 brew "apr-util"
 # Simple system information tool written in Python
@@ -510,8 +508,6 @@ cask "discord"
 cask "dotnet-sdk"
 # Web browser
 cask "firefox"
-# Web browser
-cask "firefox@developer-edition"
 # UI toolkit for building applications for mobile, web and desktop
 cask "flutter"
 cask "font-3270-nerd-font"
@@ -572,8 +568,6 @@ cask "gitup-app"
 cask "google-chrome"
 # Desktop automation, scripted in JavaScript (Hammerspoon 2; needs macOS 27)
 cask "hammerspoon/tap/hammerspoon2"
-# Vector graphics editor
-cask "inkscape"
 # CLI HTTP and GraphQL Client
 cask "inso"
 # Menu bar manager

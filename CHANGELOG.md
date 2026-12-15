@@ -15,6 +15,8 @@
   `sdk install kotlin`, then `brew uninstall gradle maven kotlin bfg` and
   `brew uninstall --cask temurin@21`. `bfg` is dropped; `git filter-repo`
   does its job without a JDK.
+- `apache-flink`, `inkscape` and `firefox@developer-edition` are no longer in
+  the Brewfile.
 - oMLX is no longer a Brewfile formula on daystrom. The desktop app owns the
   server on port 8000, and the formula would have started a second one.
 
