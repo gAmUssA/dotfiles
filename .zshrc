@@ -211,7 +211,8 @@ gcloud() {
 export SDKMAN_DIR="$HOME/.sdkman"
 export JAVA_HOME="$SDKMAN_DIR/candidates/java/current"
 export GRADLE_HOME="$SDKMAN_DIR/candidates/gradle/current"
-path=("$JAVA_HOME/bin" "$GRADLE_HOME/bin" $path)
+# Maven and Kotlin come from SDKMAN too: the Homebrew formulae pull in a second JDK.
+path=("$JAVA_HOME/bin" "$GRADLE_HOME/bin" "$SDKMAN_DIR/candidates/maven/current/bin" "$SDKMAN_DIR/candidates/kotlin/current/bin" $path)
 unalias gradle 2>/dev/null  # OMZ gradle plugin may set an alias; we want the binary
 sdk() {
     unset -f sdk

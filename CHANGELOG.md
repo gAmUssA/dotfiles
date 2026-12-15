@@ -9,6 +9,14 @@
   `brew bundle` never uninstalls, so on a laptop run
   `brew uninstall --cask aerospace font-sketchybar-app-font` and
   `brew uninstall borders sketchybar`, then `brew untap nikitabobko/tap FelixKratz/formulae`.
+- Gradle, Maven and Kotlin come from SDKMAN, like Java, and the Homebrew JDKs
+  (`temurin@21` and the `openjdk` those formulae pulled in) are gone. On a
+  machine that had them, run `sdk install gradle`, `sdk install maven` and
+  `sdk install kotlin`, then `brew uninstall gradle maven kotlin bfg` and
+  `brew uninstall --cask temurin@21`. `bfg` is dropped; `git filter-repo`
+  does its job without a JDK.
+- `apache-flink`, `inkscape` and `firefox@developer-edition` are no longer in
+  the Brewfile.
 - oMLX is no longer a Brewfile formula on daystrom. The desktop app owns the
   server on port 8000, and the formula would have started a second one.
 

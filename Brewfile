@@ -24,8 +24,6 @@ tap "vjeantet/tap"
 brew "act"
 # OpenType text shaping engine
 brew "harfbuzz"
-# Scalable batch and stream data processing
-brew "apache-flink"
 # Companion library to apr, the Apache Portable Runtime library
 brew "apr-util"
 # Simple system information tool written in Python
@@ -62,8 +60,6 @@ brew "bat"
 brew "bazelisk"
 # High performance key/value database
 brew "berkeley-db", link: true
-# Remove large files or passwords from Git history like git-filter-branch
-brew "bfg"
 # Parser generator
 brew "bison"
 # Yet another cross-platform graphical process/system monitor
@@ -182,8 +178,6 @@ brew "golangci-lint"
 brew "gping", link: false
 # Bash and Zsh completion for Gradle
 brew "gradle-completion"
-# Open-source build automation tool based on the Groovy and Kotlin DSL
-brew "gradle"
 # Image manipulation
 brew "netpbm"
 # Library to render SVG files using Cairo
@@ -243,8 +237,6 @@ brew "kn"
 # Project dependency and build-artifact cleanup (clean_projects.sh; Kondo >= 0.9)
 # Renew through the same brew update / brew upgrade cycle as the CLI kit.
 brew "kondo"
-# Statically typed programming language for the JVM
-brew "kotlin"
 # Static analysis tool for Kubernetes YAML files and Helm charts
 brew "kube-linter"
 # Kubernetes command-line interface
@@ -282,8 +274,6 @@ brew "lua"
 brew "make"
 # Mac App Store command-line interface
 brew "mas"
-# Java-based project management
-brew "maven"
 # Small build system for use with gyp or CMake
 brew "ninja"
 # Fast and user friendly build system
@@ -518,8 +508,6 @@ cask "discord"
 cask "dotnet-sdk"
 # Web browser
 cask "firefox"
-# Web browser
-cask "firefox@developer-edition"
 # UI toolkit for building applications for mobile, web and desktop
 cask "flutter"
 cask "font-3270-nerd-font"
@@ -580,8 +568,6 @@ cask "gitup-app"
 cask "google-chrome"
 # Desktop automation, scripted in JavaScript (Hammerspoon 2; needs macOS 27)
 cask "hammerspoon/tap/hammerspoon2"
-# Vector graphics editor
-cask "inkscape"
 # CLI HTTP and GraphQL Client
 cask "inso"
 # Menu bar manager
@@ -639,8 +625,6 @@ cask "supacode"
 cask "tailscale-app"
 # App to make lists and help with organisation
 cask "taskpaper"
-# JDK from the Eclipse Foundation (Adoptium)
-cask "temurin@21"
 # Open-source BitTorrent client
 cask "transmission"
 # Unicode keyboard layout editor
