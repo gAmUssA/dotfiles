@@ -66,8 +66,7 @@ that read like something else entirely:
 a TCC grant not yet made — say so with the output. A setup reported as complete
 when a keybinding layer is dead costs more than the setup did. Verify with the
 commands in each section rather than assuming a command that exited 0 did what
-it claimed; `aerospace reload-config --dry-run`, for one, prints errors and
-still exits 0.
+it claimed.
 
 ---
 
@@ -113,8 +112,7 @@ diff ~/.config/<path> ~/projects/dotfiles/<path>
 rm -f ~/.config/<path> && ln -s ~/projects/dotfiles/<path> ~/.config/<path>
 ```
 
-A `REAL DIRECTORY` (`~/.config/rex`, `~/.config/karabiner`,
-`~/.config/sketchybar`) is the same job for a whole tree. For Rex, `linkall.sh`
+A `REAL DIRECTORY` (`~/.config/rex`, `~/.config/karabiner`) is the same job for a whole tree. For Rex, `linkall.sh`
 refuses to touch one and says `skip:`, so move it aside yourself once its
 content is in the repo:
 
@@ -290,8 +288,8 @@ cd ~/projects/dotfiles
 ## 2. Install everything from the Brewfile
 
 On an always-on host (ds9, daystrom), set its name **first**. The Brewfile
-branches on `LocalHostName` (no AeroSpace or SketchyBar there, Ollama as a
-service on daystrom), and `brew bundle` never removes what a wrong name
+branches on `LocalHostName` (Ollama as a service on daystrom, the app
+elsewhere), and `brew bundle` never removes what a wrong name
 installed. Step 6 sets the other two names.
 
 ```bash
@@ -477,19 +475,15 @@ Worth skipping on the way over: `~/Library/Fonts` also holds X11 leftovers
 
 ---
 
-### Desktop environment — AeroSpace, Karabiner, Hammerspoon
+### Desktop environment — Karabiner, Hammerspoon
 
-All three are in the Brewfile, but each needs a TCC permission grant that no
+Both are in the Brewfile, but each needs a TCC permission grant that no
 script can make for you. Skip these and every keybinding is silently dead.
-The always-on hosts (ds9, daystrom) get no AeroSpace or SketchyBar: the
-Brewfile skips them by `LocalHostName`, Hammerspoon's Keynote and SketchyBar
-modules skip themselves, and the AeroSpace grant and checks below do not apply.
 
 | App | System Settings → Privacy & Security → | Why |
 |---|---|---|
-| AeroSpace | **Accessibility** | moving and focusing windows |
 | Karabiner-Elements | **Input Monitoring** (both `karabiner_grabber` and `karabiner_observer`) | remapping keys at all |
-| Hammerspoon 2 | **Accessibility** | the AeroSpace HUD overlay and window picker |
+| Hammerspoon 2 | **Accessibility** | onboarding asks for it; no module here uses it since the AeroSpace HUD and picker went |
 
 Hammerspoon 2 asks for its config folder on first launch: pick
 `~/.config/Hammerspoon2`, where `linkall.sh` has already linked `init.js` (run
@@ -497,7 +491,7 @@ linkall first). Allow its **Notifications** and **Location** prompts too: the
 Wi-Fi join/leave notice needs both, Location only for the network name. A
 denied grant is logged to `/tmp/hammerspoon.log` with the setting to change.
 Leave its **Launch at login** setting on (onboarding turns it on), or the
-menu and every AeroSpace URL handler are gone after the next restart; it shows
+agents menu is gone after the next restart; it shows
 as "Hammerspoon 2" in System Settings → General → Login Items.
 Hammerspoon 1 (`Hammerspoon.app`) is retired; uninstall it if it is still there.
 
@@ -505,24 +499,12 @@ The Hammerspoon agents menu jumps to a Rex pane through a Rex client action,
 which needs Rex's **Remote Control** setting (off by default). Without it the
 menu still lists agents, and a click shows an alert instead of switching.
 
-Then launch each once so it registers, and confirm the layer stack works:
-
-```bash
-aerospace list-workspaces --all            # AeroSpace is running and has config
-osascript -e 'tell application "System Events" to key code 79'
-aerospace list-modes --current             # expect "aero" — proves f18 arrives
-```
+Then launch each once so it registers.
 
 The modifier layers, and why each belongs to exactly one owner, are in
-`AGENTS.md`. The short version: **Alt** belongs to the program in the pane,
-**Ctrl+Alt** to tmux/Rex, and the **f18 leader** (tap right Command) to
-AeroSpace. AeroSpace grabs keys at the OS level before iTerm sees them, so a
-stray Ctrl+Alt binding there breaks tmux/Rex navigation with every config file
-still looking correct.
-
-AeroSpace runs **float-by-default** on purpose — auto-tiling was tried and
-rejected. Do not "fix" that. `aerospace/aerospace-help.md` is the cheat sheet
-(leader then `/`).
+`AGENTS.md`. The short version: **Alt** belongs to the program in the pane and
+**Ctrl+Alt** to tmux/Rex. Raycast does window snapping; there is no tiling
+window manager.
 
 ---
 
@@ -617,10 +599,10 @@ cost ~20% decode speed on muse-glimmer MLX (55 vs 67 tok/s) for less memory.
 download with `hf download <repo> --local-dir`). Three things that are off or
 missing by default and each cost real speed:
 
-- **Native kernels:** the stable bottle ships without them; check with
-  `$(brew --prefix)/opt/omlx/libexec/bin/python -c "from omlx.custom_kernels
-  import native_kernel_status as s; print(s())"` — `qwen35_prefill` must be
-  True for Qwen3.x. The Brewfile builds HEAD `--with-custom-kernel` (needs Xcode).
+- **Native kernels:** `qwen35_prefill` must be available for Qwen3.x, or it
+  falls back to a slow prefill path. Daystrom now runs the desktop app; the
+  Homebrew formula (HEAD `--with-custom-kernel`) was dropped from the Brewfile
+  so it cannot start a second server on port 8000.
 - **Multi-token prediction:** `mtp_enabled` defaults to false. Set it per model
   in `~/.omlx/model_settings.json` (`{"version":1,"models":{"<id>":
   {"mtp_enabled":true}}}`) with the service stopped, then restart: 25 → 47
@@ -961,7 +943,7 @@ One engine at a time (see the next section for why). Installs, as run here:
 
 | Engine | Install | Notes |
 |---|---|---|
-| oMLX | `brew bundle` (tap `jundot/omlx`) | A menu-bar app that owns the server; models in `~/.omlx` |
+| oMLX | The desktop app from github.com/jundot/omlx, not Homebrew | A menu-bar app that owns the server; models in `~/.omlx` |
 | Splash | `brew install incoai/tap/splash` | Serves only Qwen3.x and Flint, not Qwen4 or Inkling; serve with `splash serve --model <repo> --port 8100` |
 | MTPLX | `brew install youssofal/mtplx/mtplx` (a tap) | Native MTP speculative decoding; here it serves Inkling's MTP head on port 8001. 2.13.0 was used; 2.13.3 was available |
 | rec | `curl -fsSL https://raw.githubusercontent.com/recursive-oss/rec/main/install.sh \| SHELL=/bin/sh bash`, then `rec update -y` and `rec pull` | Flint; `rec doctor` names the revision. 0.1.3 is the first release that runs Flint 1.1 |
@@ -1089,7 +1071,7 @@ Then the parts no script can do, in this order:
 2. **Rex** — install the beta app by hand (step 2; there is no cask) and launch
    it only after `linkall.sh`. Turn on its Remote Control setting, which the
    Hammerspoon agents menu needs to jump to a pane.
-3. **TCC grants** — Accessibility for AeroSpace (not on ds9 or daystrom) and Hammerspoon 2, Input
+3. **TCC grants** — Accessibility for Hammerspoon 2, Input
    Monitoring for both Karabiner binaries. Nothing keyboard-related works until
    these are set. Point Hammerspoon 2's onboarding at `~/.config/Hammerspoon2`.
 4. **Ilya Birman keyboard layout** — the custom bundle is restored by

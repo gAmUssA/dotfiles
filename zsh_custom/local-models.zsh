@@ -36,7 +36,7 @@ local-swap() {
 # Open the oMLX menu-bar app if its server is not up, and wait for it.
 _omlx-up() {
   curl -sf "$OMLX_URL/v1/models" >/dev/null 2>&1 && return 0
-  open -a oMLX || { echo "oMLX is not installed (brew bundle in ~/projects/dotfiles)" >&2; return 1; }
+  open -a oMLX || { echo "oMLX is not installed: get the desktop app from github.com/jundot/omlx" >&2; return 1; }
   local i
   for i in {1..60}; do
     curl -sf "$OMLX_URL/v1/models" >/dev/null 2>&1 && return 0
@@ -80,6 +80,8 @@ ask() {
   fi
   dir=${XDG_STATE_HOME:-$HOME/.local/state}/pi-quick/$which
   mkdir -p "$dir"
+  # --no-extensions keeps the popup quick; the shared status line is loaded back explicitly.
   pi --provider "$provider" --model "$model" --session-dir "$dir" -c \
-    --tools read,grep,find,ls --no-context-files --no-skills --no-extensions --no-mcp
+    --tools read,grep,find,ls --no-context-files --no-skills --no-extensions --no-mcp \
+    -e "$HOME/.pi/agent/extensions/statusline.ts"
 }

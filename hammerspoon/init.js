@@ -64,7 +64,7 @@ safely("wifi watcher", () => {
     })
 })
 
-for (const name of ["agents", "aerospace_hud", "aerospace_windows", "keynote_aerospace", "sketchybar_reveal"]) {
+for (const name of ["agents"]) {
     safely(name, () => require(`./${name}.js`).start())
 }
 

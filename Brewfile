@@ -13,7 +13,6 @@ tap "kong/deck"
 tap "kordamp/tap"
 tap "koyeb/tap"
 tap "ktr0731/evans"
-tap "nikitabobko/tap"
 tap "olets/tap"
 tap "pg83/tap"
 tap "productdevbook/tap"
@@ -497,18 +496,6 @@ brew "vjeantet/tap/alerter", trusted: true
 cask "1password-cli"
 # GPU-accelerated terminal emulator
 # Enable Windows-like alt-tab
-# The window manager and the menu-bar pill stay off the always-on hosts (ds9,
-# daystrom). linkall still links their configs there; nothing reads them.
-unless %w[ds9 daystrom].include?(`scutil --get LocalHostName 2>/dev/null`.strip.downcase)
-  # Tiling WM, float-by-default. Leader: tap right Command (Karabiner -> f18).
-  # Config: aerospace/aerospace.toml, cheat sheet: aerospace/aerospace-help.md
-  cask "nikitabobko/tap/aerospace"
-  # Outline on the focused window; AeroSpace starts it (after-startup-command)
-  brew "FelixKratz/formulae/borders"
-  # Menu bar replacement (Bartender's job); config in sketchybar/, linked by linkall
-  brew "FelixKratz/formulae/sketchybar"
-  cask "font-sketchybar-app-font"   # must match the version of sketchybar/icon_map.sh
-end
 cask "alt-tab"
 # Agentic-first issue tracker
 cask "hmans/beans/beans", trusted: true
@@ -625,13 +612,9 @@ cask "obsidian"
 # ollamac below is only a GUI client, for either.
 if %w[daystrom].include?(`scutil --get LocalHostName 2>/dev/null`.strip.downcase)
   brew "ollama", start_service: true
-  # oMLX: MLX server with a prefix KV cache that survives across requests and
-  # multi-token prediction — 1.3-3.2x faster than Ollama on the same model in
-  # agent loops (github.com/gAmUssA/agent-bench, bench-results/agent-*). HEAD + custom kernels: the stable
-  # bottle lacks qwen35_prefill and Qwen3.x silently falls back to a slow
-  # prefill path. Building them needs full Xcode (Metal toolchain).
-  tap "jundot/omlx", "https://github.com/jundot/omlx"
-  brew "jundot/omlx/omlx", args: ["HEAD", "with-custom-kernel"], trusted: true, start_service: true
+  # oMLX is not here on purpose: Daystrom runs the desktop app, which owns the
+  # server on port 8000. The jundot/omlx formula would start a second one, and
+  # Homebrew has no cask for the app. See SETUP-NEW-MACHINE.md.
 else
   cask "ollama-app"
 end
