@@ -62,8 +62,6 @@ brew "bat"
 brew "bazelisk"
 # High performance key/value database
 brew "berkeley-db", link: true
-# Remove large files or passwords from Git history like git-filter-branch
-brew "bfg"
 # Parser generator
 brew "bison"
 # Yet another cross-platform graphical process/system monitor
@@ -182,8 +180,6 @@ brew "golangci-lint"
 brew "gping", link: false
 # Bash and Zsh completion for Gradle
 brew "gradle-completion"
-# Open-source build automation tool based on the Groovy and Kotlin DSL
-brew "gradle"
 # Image manipulation
 brew "netpbm"
 # Library to render SVG files using Cairo
@@ -243,8 +239,6 @@ brew "kn"
 # Project dependency and build-artifact cleanup (clean_projects.sh; Kondo >= 0.9)
 # Renew through the same brew update / brew upgrade cycle as the CLI kit.
 brew "kondo"
-# Statically typed programming language for the JVM
-brew "kotlin"
 # Static analysis tool for Kubernetes YAML files and Helm charts
 brew "kube-linter"
 # Kubernetes command-line interface
@@ -282,8 +276,6 @@ brew "lua"
 brew "make"
 # Mac App Store command-line interface
 brew "mas"
-# Java-based project management
-brew "maven"
 # Small build system for use with gyp or CMake
 brew "ninja"
 # Fast and user friendly build system
@@ -639,8 +631,6 @@ cask "supacode"
 cask "tailscale-app"
 # App to make lists and help with organisation
 cask "taskpaper"
-# JDK from the Eclipse Foundation (Adoptium)
-cask "temurin@21"
 # Open-source BitTorrent client
 cask "transmission"
 # Unicode keyboard layout editor
