@@ -80,6 +80,8 @@ ask() {
   fi
   dir=${XDG_STATE_HOME:-$HOME/.local/state}/pi-quick/$which
   mkdir -p "$dir"
+  # --no-extensions keeps the popup quick; the shared status line is loaded back explicitly.
   pi --provider "$provider" --model "$model" --session-dir "$dir" -c \
-    --tools read,grep,find,ls --no-context-files --no-skills --no-extensions --no-mcp
+    --tools read,grep,find,ls --no-context-files --no-skills --no-extensions --no-mcp \
+    -e "$HOME/.pi/agent/extensions/statusline.ts"
 }
