@@ -195,7 +195,10 @@ buildNumber.properties
 
 # End of https://www.gitignore.io/api/maven
 .idea
-.agents
+# ACR keeps reviewed pins and the lock policy in Git.
+.agents/*
+!.agents/registry.lock
+!.agents/.gitignore
 .mcp.json
 tessl.json
 .tessl

@@ -1,11 +1,3 @@
-
-
-# Agent Rules <!-- tessl-managed -->
-
-@.tessl/RULES.md follow the [instructions](.tessl/RULES.md)
-
-<!-- Everything below is hand-maintained, NOT tessl-managed. -->
-
 # Working in this repo
 
 ## Setting up a machine
@@ -77,10 +69,10 @@ tmux-assistant-resurrect and Paseo have both done it.
   only the absolute `/Users/<name>/...` path and appended it on install;
   0.4.38 fixed both after a report to support@getmoshi.app. If doctor calls
   claude "out of date" again, check that string before anything else.
-- `tessl install` (global plugins such as `gamussa/coding-policy`) did the same
-  on Oct 6, adding hooks with `/Users/<name>/.tessl/...` paths and breaking the
-  symlink for a week. The tracked versions use `$HOME` and are guarded with
-  `if [ -f … ]` so a machine without tessl gets a no-op, not a hook error.
+- Install machine guidance with `uv run --script agents/policy-install.py`.
+  ACR owns the generated rules and skills. Keep native Claude hooks here and
+  Codex hooks in its local configuration. Keep the trust prompts and unrelated
+  command groups intact. A project lock belongs in Git alongside `agents.yaml`.
 - Never "fix" drift by picking a side. Diff both, union the hooks **as a set**,
   then relink.
 

@@ -89,7 +89,7 @@ case "$1" in
 esac
 echo ready
 ''')
-        skill = self.home / ".agents/skills/tessl__rex-teamlead"
+        skill = self.home / ".agents/skills/acr__gamussa__coding-policy__rex-teamlead"
         skill.mkdir(parents=True)
         (skill / "decision-advice.sh").write_text('''
 set -eu
