@@ -1,7 +1,5 @@
 #!/usr/bin/env bash
 # githooks/pre-commit secret scan, against staged files in a throwaway repo.
-# OP_KEYCHAIN_SERVICE points at a service that does not exist, so the
-# live-value check finds nothing and only the patterns are exercised.
 set -euo pipefail
 
 fail() { printf 'FAIL: %s\n' "$*" >&2; exit 1; }
@@ -17,7 +15,7 @@ main() (
   scan() {
     printf '%s\n' "$1" >"$sandbox/config.json"
     git -C "$sandbox" add config.json
-    (cd "$sandbox" && OP_KEYCHAIN_SERVICE=pre-commit-test-none python3 "$repo/githooks/pre-commit") 2>/dev/null
+    (cd "$sandbox" && python3 "$repo/githooks/pre-commit") 2>/dev/null
   }
 
   # A literal key is refused. Assembled at runtime so this file itself
@@ -26,6 +24,13 @@ main() (
   literal=$(printf 'sk-proj-%s' 4f9a8b7c6d5e4f3a2b1c)
   if scan "{\"apiKey\": \"$literal\"}"; then fail "literal apiKey accepted"; fi
   printf 'PASS: a literal apiKey is refused\n'
+
+  mkdir -p "$sandbox/op/profiles"
+  printf 'SAMPLE=%s\n' "$literal" >"$sandbox/op/profiles/demo.refs"
+  git -C "$sandbox" add op/profiles/demo.refs
+  if scan '{}'; then fail "literal in profile accepted"; fi
+  printf 'SAMPLE=op://Demo/Test Item/credential\n' >"$sandbox/op/profiles/demo.refs"
+  git -C "$sandbox" add op/profiles/demo.refs
 
   # References to a value elsewhere pass: shell, 1Password, OpenCode.
   local ref

@@ -70,6 +70,15 @@ it claimed.
 
 ---
 
+### Scoped 1Password access
+
+The operator signs in to the desktop app and enables **Settings → Developer →
+Integrate with 1Password CLI**. This is separate from the SSH agent. Confirm
+the launcher is linked at `~/.local/bin/secrets` and run `secrets doctor`
+in a new terminal. The doctor checks local wiring only. Use native login for
+agent apps. See [the migration steps](README.md#moving-off-the-old-cache)
+before removing any legacy Keychain data.
+
 ## Reconciling a machine that is already set up
 
 DS9 was configured months ago and the repo has moved since. This is **not** the

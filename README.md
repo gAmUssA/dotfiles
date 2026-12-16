@@ -40,6 +40,67 @@ resolve what it reports. `linkall.sh` `rm -f`s every path it is about to
 relink, then creates the symlink. A config that drifted from a symlink into a
 regular file is deleted with no backup and no prompt. Union the two copies.
 
+## Secrets in shells and agent apps
+
+A new terminal needs no 1Password prompt. Keep Codex, Claude, Copilot, Rex
+workers and other parent apps on native sign-in. The shared launcher is
+`~/.local/bin/secrets`. Use the same command in Bash, Zsh and task runners.
+
+```bash
+secrets list                       # registered actions
+secrets status                     # profile names and inherited state
+secrets doctor                     # check local tools, references and inheritance
+secrets run tavily "MLX releases" 5
+```
+
+The first three commands work offline. They never read secret values from a
+vault or print them. The doctor cannot verify your account or vault access.
+Sign in to 1Password and enable **Settings → Developer → Integrate with
+1Password CLI**. An authorization can cover more than one command in the
+same terminal. See [1Password session behavior](https://developer.1password.com/docs/cli/app-integration-security/).
+
+| Consumer | How it gets access |
+| --- | --- |
+| Tavily search skill | `secrets run tavily` forwards only the search profile. |
+| OpenCode Tavily MCP | `secrets run tavily-mcp` starts the local server. The URL carries no key. |
+| Nano Banana MCP | `secrets run gemini` starts the image server with only its Google key. |
+| Pi Nebius | Pi reads one reference through its provider command on first use. Pi may cache the result for its lifetime. |
+| Hosted Jev | `secrets run jev` asks for approval of the exact redacted comparison before contacting 1Password. |
+
+For a hosted comparison, check the text yourself. Omit private names, paths,
+logs, code and credentials. **Send once** sends the three fields to TypeSafe
+and may incur a charge. Cancel, timeout or a missing desktop means no send.
+
+```bash
+secrets run jev <<'PAIR'
+{"criterion":"Edits survive reload","open":"Saved title disappears","new":"Refresh restores the old title"}
+PAIR
+```
+
+The launcher uses [op run](https://developer.1password.com/docs/cli/reference/commands/run/)
+with one profile, a small environment and a fixed executable. A child of that
+executable can inherit its key. Restart the affected consumer after rotating
+a credential. The two MCP launchers prepare pinned npm packages before key
+lookup. The first launch may require network access and 1Password approval.
+For a GUI client without `~/.local/bin` on PATH, select the full installed
+launcher path in that client's local settings.
+
+### Moving off the old cache
+
+1. Follow the [existing Mac runbook](SETUP-NEW-MACHINE.md#reconciling-a-machine-that-is-already-set-up).
+   New installs get the launcher from `linkall.sh`.
+2. Quit old agents and start fresh shells. Long-lived terminals, tmux servers,
+   Rex workers and apps can retain their original environment. Save work before
+   restarting them. Run `secrets doctor` from each launch context.
+3. `opsync`, `opload` and `opx` are retired. The old macOS Keychain item
+   stays in place for the Stream Deck printer plugin. Move that plugin to a
+   dedicated source for its two Bambu codes and verify it after a restart.
+   Only then run `opclear --remove-legacy-cache` from Zsh to delete the old
+   shared item. This cannot revoke credentials already held by running processes.
+
+Profiles with no registered action are references for future app-specific
+integrations. They confer no automatic access. See [agent rules](AGENTS.md#secrets).
+
 ### Claude Code settings
 
 `claude/settings.json` is symlinked to `~/.claude/settings.json`, so a write
@@ -81,7 +142,7 @@ Agents:
 - `claude/` — shared status line, Stop hook, secret-blocking PreToolUse hook, and the settings-link guard.
 - `junie/` — opt-in Junie lifecycle status in Rex; see [how to enable and verify it](junie/README.md).
 - `agents/statusline-install.sh` — points grok, agy, copilot, pi, and opencode at that same status line. For Codex it enables the native Git branch item in `$CODEX_HOME/config.toml` (default `~/.codex/config.toml`). Each terminal shows the branch of its own checkout. Restart Codex after installation.
-- `op/` — `op://` pointers (`agents.refs`) and the 1Password SSH agent allowlist (`ssh-agent.toml`). No secret values.
+- `op/` — per-consumer `op://` references (`profiles/*.refs`) and the 1Password SSH agent allowlist (`ssh-agent.toml`). No secret values.
 - `opencode/`, `pi/`, `copilot/` — the config files safe to share. Generated hook files with absolute paths are not linked; `linkall.sh` re-runs the installers.
 
 Other:
@@ -105,8 +166,8 @@ That scan reads key *names* only, so domains that bury PII in a `<data>` blob
 also get a per-domain drop list — see `domain_strip_keys` in `prefs-backup.sh`,
 which is what keeps OpenUsage's account email and its ~40 KB of churning usage
 snapshots out of the repo. `githooks/pre-commit` is a different check: it
-scans staged file content for secret shapes and for live values in the opsync
-keychain cache. A clean run of one says nothing about the other.
+scans staged content for secret patterns and invalid profile entries without
+reading the Keychain. A clean run of one says nothing about the other.
 
 The modified Birman English/Russian keyboard bundle lives in
 [`keyboard-layouts/`](keyboard-layouts/README.md). `prefs-backup.sh` snapshots

@@ -15,16 +15,12 @@ What it checks
 --------------
 1. The full staged CONTENT of every added/modified file (not just the diff
    hunks), so a whole new file is covered rather than only its changed lines.
-2. Literal occurrences of the real secret VALUES cached in the login keychain
-   by `opsync`. This is the check that actually matters: it needs no pattern
-   to match and catches a leaked credential whose shape we never anticipated.
-   Best-effort -- if the cache is unavailable the pattern checks still run.
+2. Profile assignments may contain only op:// references. Never read the
+   Keychain, resolve a reference or echo a potential secret in a diagnostic.
 
 Bypass with `git commit --no-verify` if a finding is genuinely a false
 positive, then add the construct to ALLOW below so it stays quiet.
 """
-import base64
-import os
 import re
 import subprocess
 import sys
@@ -83,44 +79,26 @@ def staged_content(path):
     return r.stdout.decode("utf-8", errors="replace")
 
 
-def live_secret_values():
-    """Real secret values from the opsync keychain cache. Best-effort."""
-    try:
-        r = subprocess.run(
-            ["security", "find-generic-password", "-w",
-             "-s", os.environ.get("OP_KEYCHAIN_SERVICE", "dotfiles-agent-secrets"),
-             "-a", os.environ.get("USER", "")],
-            capture_output=True, text=True, timeout=5)
-        if r.returncode != 0:
-            return {}
-        decoded = base64.b64decode(r.stdout.strip()).decode()
-    except Exception:
-        return {}
-    values = {}
-    for line in decoded.splitlines():
-        line = line.strip()
-        if not line or line.startswith("#") or "=" not in line:
-            continue
-        name, _, value = line.partition("=")
-        if len(value) >= 12:             # too short to be distinctive
-            values[value] = name
-    return values
-
-
 def main():
     files = staged_files()
     if not files:
         return 0
 
-    live = live_secret_values()
     findings = []
 
     for path in files:
         if path.endswith(SKIP_SUFFIXES):
             continue
         text = staged_content(path)
+        profile = path.startswith("op/profiles/") and path.endswith(".refs")
         if text is None:
+            if profile:
+                findings.append((path, 1, "unreadable profile"))
             continue
+        if profile:
+            for number, line in enumerate(text.splitlines(), 1):
+                if not re.fullmatch(r"[A-Z][A-Z0-9_]*=op://[^/$#\s][^/$#]*/[^/$#]+/[^/$#]+", line):
+                    findings.append((path, number, "expected a 1Password reference"))
 
         for name, pattern in PATTERNS.items():
             for m in re.finditer(pattern, text):
@@ -128,34 +106,16 @@ def main():
                 if ALLOW.search(window):
                     continue
                 line = text.count("\n", 0, m.start()) + 1
-                findings.append((path, line, name, m.group(0), False))
-
-        # Literal value match -- no pattern required, so it catches anything.
-        for value, var in live.items():
-            idx = text.find(value)
-            if idx != -1:
-                line = text.count("\n", 0, idx) + 1
-                findings.append((path, line, f"LIVE VALUE of {var}", value, True))
+                findings.append((path, line, name))
 
     if not findings:
         return 0
 
     print(f"\n{RED}✗ pre-commit: refusing to commit — possible secrets staged{RESET}\n",
           file=sys.stderr)
-    for path, line, kind, hit, is_live in findings:
-        shown = f"{hit[:8]}…{hit[-4:]} ({len(hit)} chars)" if len(hit) > 16 else hit
-        mark = f"{RED}!!{RESET}" if is_live else f"{YELLOW}??{RESET}"
-        print(f"  {mark} {path}:{line}  [{kind}]  {shown}", file=sys.stderr)
-
-    if any(f[4] for f in findings):
-        print(f"\n{RED}  At least one hit is an EXACT match for a live secret in your"
-              f" 1Password/keychain cache.{RESET}", file=sys.stderr)
-        print("  Do not bypass this. Replace it with ${VAR} or an op:// reference.",
-              file=sys.stderr)
-
-    print(f"\n  This repo is PUBLIC. Fix the file, or if this is a false positive:",
-          file=sys.stderr)
-    print("      git commit --no-verify\n", file=sys.stderr)
+    for path, line, kind in findings:
+        print(f"  {path}:{line}  [{kind}]", file=sys.stderr)
+    print("  Replace the literal with a reference and stage the correction.", file=sys.stderr)
     return 1
 
 

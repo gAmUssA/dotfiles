@@ -1,0 +1,2 @@
+CONFLUENT_CLOUD_API_KEY=op://Agents/Confluent Cloud/api key
+CONFLUENT_CLOUD_API_SECRET=op://Agents/Confluent Cloud/api secret

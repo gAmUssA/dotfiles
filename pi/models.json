@@ -52,7 +52,7 @@
     "nebius": {
       "baseUrl": "https://api.tokenfactory.nebius.com/v1",
       "api": "openai-completions",
-      "apiKey": "$NEBIUS_API_KEY",
+      "apiKey": "!/opt/homebrew/bin/op read \"$(/usr/bin/cut -d= -f2- \"$HOME/projects/dotfiles/op/profiles/nebius.refs\")\"",
       "models": [
         {
           "id": "zai-org/GLM-5.3",

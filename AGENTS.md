@@ -38,8 +38,8 @@ that a tool generated or that came from a live config:
   them at runtime instead; `SETUP-SIGNING-KEYS.md` shows the pattern.
 - Two scanners, and neither covers the other:
   - `githooks/pre-commit` reads staged file **content**. It matches
-    secret-shaped patterns and, when the opsync keychain cache is available,
-    the live secret values themselves. It does not understand plist structure.
+    secret-shaped patterns and rejects literal profile entries without reading
+    live credentials. Unknown secret formats may escape this check. It does not understand plist structure.
   - `prefs-backup.sh` scans exported plist **key names** and refuses the
     snapshot on a hit. It cannot see PII inside a base64 `<data>` blob —
     those domains need an entry in `domain_strip_keys`.
@@ -215,21 +215,27 @@ only. Anything a remote or headless tool needs on PATH goes in `.zshenv`.
 
 ## Secrets
 
-1Password is the source of truth. `op/agents.refs` holds `op://` pointers (no
-values); `opsync` caches them, `opload` hydrates each shell, `opx` bypasses the
-cache. SSH keys come from the 1Password agent, and `op/ssh-agent.toml` is an
-**allowlist** — a key in the vault but missing from that file is invisible to
-ssh, which is the usual reason a new key "does nothing".
-
-**1Password shell plugins were considered and do not replace this.** They alias
-a specific CLI binary so *that command* gets credentials injected, gated behind
-a biometric prompt. Everything in `agents.refs` is consumed by a long-lived
-process Claude Code spawns — MCP servers, SDKs — which never goes through a
-shell alias, so a plugin cannot reach it. They also re-introduce the per-command
-prompt that `opsync`'s keychain cache exists to remove — see
-`zsh_custom/onepassword.zsh` — and `opx` already covers the case where that gate
-is wanted. Plugins would only be additive, for hand-typed CLIs like `gh` or
-`aws` that are not in `agents.refs` at all.
+- Keep shell startup and parent agents free of managed API keys. `.zshenv`
+  clears inherited profile variables, including in non-interactive Zsh. Never
+  restore global exports or load the legacy Keychain blob.
+- Use native agent sign-in. For scoped work use the fixed commands in
+  [README.md](README.md#secrets-in-shells-and-agent-apps). Never pass a shell,
+  arbitrary command or additional MCP arguments to the launcher.
+- Jev is opt-in for each redacted finding pair. Use `secrets run jev` with
+  JSON on stdin. The operator must approve the preview. A 1Password session
+  or a previous approval gives no permission to send more data. Never
+  substitute an inherited credential. Keep findings separate on failure.
+- `secrets status` and `secrets doctor` are offline. Never dump an environment,
+  read a raw key into chat or log a provider command's secret output. If
+  1Password is unavailable, report the missing setup and leave sign-in to
+  the operator. Never delete the old cache as part of setup.
+- Add only `NAME=op://vault/item/field` entries to `op/profiles/*.refs`.
+  Keep `op/profiles.json` and the `.zshenv` unset list in sync. Register a
+  fixed consumer in `bin/secrets` only when an app needs it. Keep provider
+  lookups inside the consuming app. Preserve the SSH agent allowlist.
+- Test with synthetic values using `python3 tests/test_secrets.py` and
+  `bash tests/test_pre_commit.sh`. Check failure, cancellation and unrelated
+  credential isolation. Do not make paid requests as a smoke test.
 
 ## Commits
 

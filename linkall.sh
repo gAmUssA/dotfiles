@@ -146,13 +146,20 @@ ln -s ~/projects/dotfiles/claude/settings-link-guard.sh ~/.claude/settings-link-
 git -C ~/projects/dotfiles config core.hooksPath githooks
 
 # 1Password secret references (op:// pointers, no secrets — safe to version).
-# Consumed by zsh_custom/onepassword.zsh: `opsync` resolves these once into the
-# login keychain so new shells cost zero biometric prompts; `opx` resolves them
-# fresh per command. ~/.config/op also holds op's own config, so link the single
-# file rather than the directory.
-mkdir -p ~/.config/op && chmod 700 ~/.config/op   # op refuses to run if this is group/world-readable
-rm -f ~/.config/op/agents.refs
-ln -s ~/projects/dotfiles/op/agents.refs ~/.config/op/agents.refs
+# The launcher resolves profiles relative to its real path. Never replace an
+# unrelated executable or delete someone else's reference file.
+mkdir -p "$HOME/.local/bin" || exit 1
+launcher="$HOME/projects/dotfiles/bin/secrets"
+dest="$HOME/.local/bin/secrets"
+if [ ! -e "$dest" ] && [ ! -L "$dest" ]; then
+    ln -s "$launcher" "$dest" || exit 1
+elif [ "$(readlink "$dest")" != "$launcher" ]; then
+    echo "skip: $dest already exists, reconcile it before using secrets" >&2
+fi
+old="$HOME/.config/op/agents.refs"
+if [ -L "$old" ] && [ "$(readlink "$old")" = "$HOME/projects/dotfiles/op/agents.refs" ]; then
+    rm "$old" || exit 1
+fi
 
 # 1Password SSH agent key list. No secrets — vault/item names only; the private
 # keys stay in 1Password and are served over the agent socket that
@@ -258,7 +265,7 @@ ls -lah ~/.config/rex
 ls -lah ~/.claude/settings.json ~/.claude/statusline.sh ~/.claude/stop-hook.sh
 ls -lah ~/.config/Hammerspoon2/init.js ~/.config/Hammerspoon2/proc.js ~/.config/Hammerspoon2/agents.js
 ls -lah ~/.config/opencode/opencode.json ~/.pi/agent/models.json ~/.copilot/mcp-config.json ~/.agents/skills/tavily-search
-ls -lah ~/.config/op/agents.refs
+ls -lah ~/.local/bin/secrets
 ls -lah ~/.config/1Password/ssh/agent.toml
 echo "git hooks -> $(git -C ~/projects/dotfiles config core.hooksPath) ($(cd ~/projects/dotfiles/githooks && echo *))"
 

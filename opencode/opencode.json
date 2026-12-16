@@ -145,8 +145,8 @@
   },
   "mcp": {
     "tavily": {
-      "type": "remote",
-      "url": "https://mcp.tavily.com/mcp/?tavilyApiKey={env:TAVILY_API_KEY}",
+      "type": "local",
+      "command": ["secrets", "run", "tavily-mcp"],
       "enabled": true
     },
     "railway": {
