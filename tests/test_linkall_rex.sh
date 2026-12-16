@@ -68,10 +68,21 @@ main() (
   fresh_home fresh
   run_linkall
   expect_linked "fresh HOME"
+  [[ "$(readlink "$fake_home/.local/bin/secrets")" == "$dotfiles/bin/secrets" ]] ||
+    fail "missing secrets launcher"
+  mkdir -p "$fake_home/.config/op"
+  ln -s "$dotfiles/op/agents.refs" "$fake_home/.config/op/agents.refs"
 
   # Re-running replaces the link rather than nesting a second one inside it.
   run_linkall
   expect_linked "second run"
+  [[ ! -L "$fake_home/.config/op/agents.refs" ]] || fail "legacy link left behind"
+  rm "$fake_home/.local/bin/secrets"
+  echo keep >"$fake_home/.local/bin/secrets"
+  echo keep >"$fake_home/.config/op/agents.refs"
+  run_linkall
+  [[ "$(cat "$fake_home/.local/bin/secrets")" == keep ]] || fail "overwrote launcher"
+  [[ "$(cat "$fake_home/.config/op/agents.refs")" == keep ]] || fail "overwrote refs"
 
   # A link to somewhere else is replaced.
   fresh_home stale

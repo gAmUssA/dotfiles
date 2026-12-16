@@ -1,6 +1,6 @@
 # Keys the 1Password SSH agent offers, in this order.
 #
-# Contains NO secrets — only vault/item names, same as agents.refs. Private
+# Contains NO secrets — only vault/item names, same as the profiles in op/profiles/. Private
 # keys never leave 1Password; the agent serves them over the socket that
 # .ssh/config points IdentityAgent at. Symlinked to
 # ~/.config/1Password/ssh/agent.toml by linkall.sh.

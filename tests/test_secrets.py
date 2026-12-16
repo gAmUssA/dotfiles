@@ -1,0 +1,169 @@
+"""Exercise launchers using synthetic credentials and substitute external programs."""
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import tempfile
+import unittest
+
+ROOT = Path(__file__).resolve().parents[1]
+PAIR = json.dumps({"criterion": "Save", "open": "Lost edit", "new": "Edit gone"})
+
+
+class SecretsTest(unittest.TestCase):
+    def setUp(self):
+        work = tempfile.TemporaryDirectory()
+        self.addCleanup(work.cleanup)
+        self.home = Path(work.name)
+        self.bin = self.home / "bin"
+        self.bin.mkdir()
+        self.keys = json.loads((ROOT / "op/profiles.json").read_text())
+        self.env = {"HOME": str(self.home), "PATH": "/usr/bin:/bin", "UNRELATED": "unwanted"}
+        self.env.update({k: "inherited" for group in self.keys.values() for k in group})
+        self.log = self.home / "events"
+        profiles = self.home / "op/profiles"
+        profiles.mkdir(parents=True)
+        shutil.copy(ROOT / "op/profiles.json", profiles.parent)
+        shutil.copy(ROOT / "op/tavily.sh", profiles.parent)
+        for name, keys in self.keys.items():
+            (profiles / (name + ".refs")).write_text(
+                "".join(f"{key}=op://Fixture/Test Item/credential\n" for key in keys))
+        # Relocate only the fixed installation paths in this private copy.
+        launcher = (ROOT / "bin/secrets").read_text()
+        for old, replacement in [
+            ("Path(pwd.getpwuid(os.getuid()).pw_dir)", "ROOT"),
+            ('Path("/opt/homebrew/bin")', 'ROOT / "bin"'),
+            ('"/usr/bin/osascript"', 'str(ROOT / "bin/dialog")'),
+        ]:
+            self.assertIn(old, launcher)
+            launcher = launcher.replace(old, replacement)
+        self.command = self.bin / "secrets"
+        self.command.write_text(launcher)
+        self.command.chmod(0o700)
+        (self.bin / "jq").symlink_to(shutil.which("jq"))
+        self.fake("dialog", '''
+cat >"$HOME/preview"
+echo dialog >> "$HOME/events"
+cat "$HOME/answer"
+''')
+        self.fake("op", '''
+[[ $1 == run && $2 == --env-file && $4 == -- ]]
+[[ -z "${UNRELATED:-}" ]]
+if env | grep -q '=inherited$'; then exit 11; fi
+name=$(basename "$3" .refs)
+echo "$name" >> "$HOME/events"
+[[ ! -f "$HOME/deny" ]] || exit 17
+while IFS='=' read -r var ref; do
+  [[ $ref == op://Fixture/* ]]
+  export "$var=fixture-$name"
+done <"$3"
+shift 4
+exec "$@"
+''')
+        self.fake("curl", '''
+[[ -z "${TAVILY_API_KEY:-}" && "$*" != *fixture* ]]
+read -r header
+[[ "$header" == 'Authorization: Bearer fixture-tavily' ]]
+jq -e '.query == "test" and .max_results == 5' <&3 >/dev/null
+echo '{"answer":"correct","results":[]}'
+''')
+        self.fake("npx", '''
+[[ -z "${UNRELATED:-}${GOOGLE_AI_API_KEY:-}${TAVILY_API_KEY:-}" ]]
+echo prepare >>"$HOME/events"
+package=${3#--package=}
+dir="$HOME/${package%@*}"
+mkdir -p "$dir/build"
+printf '{"name":"%s","version":"%s"}' "${package%@*}" "${package##*@}" > "$dir/package.json"
+touch "$dir/build/server.js"
+echo "$dir/build/server.js"
+''')
+        self.fake("node", '''
+case "$1" in
+  *nanobanana*) [[ "$GOOGLE_AI_API_KEY" == fixture-gemini && -z "${TAVILY_API_KEY:-}" ]] ;;
+  *tavily*) [[ "$TAVILY_API_KEY" == fixture-tavily && -z "${GOOGLE_AI_API_KEY:-}" ]] ;;
+  *) exit 1 ;;
+esac
+echo ready
+''')
+        skill = self.home / ".agents/skills/tessl__rex-teamlead"
+        skill.mkdir(parents=True)
+        (skill / "decision-advice.sh").write_text('''
+set -eu
+[[ $1 == --allow-hosted && $REX_DECISION_PROVIDER == jev ]]
+[[ $TYPESAFE_API_KEY == fixture-jev && -z "${TAVILY_API_KEY:-}" ]]
+jq -e '.open == "Lost edit"' >/dev/null
+echo accepted
+''')
+
+    def fake(self, name, body):
+        path = self.bin / name
+        path.write_text("#!/bin/bash\nset -eu\n" + body)
+        path.chmod(0o700)
+
+    def launch(self, *args, data="", rc=0):
+        p = subprocess.run([self.command, *args], input=data, text=True,
+                           env=self.env, capture_output=True, timeout=10)
+        self.assertEqual(p.returncode, rc, p.stderr)
+        self.assertNotIn("fixture-", p.stdout + p.stderr)
+        return p.stdout
+
+    def test_inspection_is_offline(self):
+        self.launch("list")
+        self.assertIn("inherited", self.launch("status"))
+        self.launch("doctor", rc=1)
+        self.env = {"PATH": "/usr/bin:/bin"}
+        self.launch("doctor")
+        self.assertFalse(self.log.exists())
+
+    def test_reject_shell_and_bad_arguments(self):
+        for args in [("bash",), ("../jev",), ("gemini", "env"), ("tavily", "x", "-1"),
+                     ("jev", "--allow-hosted"), ("tavily-mcp", "sh")]:
+            self.launch("run", *args, rc=1)
+        self.launch("run", "jev", data='{"raw":"log"}', rc=1)
+        self.assertFalse(self.log.exists())
+
+    def test_no_profile_expansion(self):
+        path = self.home / "op/profiles/jev.refs"
+        with path.open("a") as f:
+            f.write("EXTRA=op://Fixture/Test/credential\n")
+        self.launch("run", "jev", data=PAIR, rc=1)
+        self.assertFalse(self.log.exists())
+
+    def test_approval_happens_before_lookup(self):
+        answer = self.home / "answer"
+        answer.write_text("Cancel")
+        self.launch("run", "jev", data=PAIR, rc=1)
+        self.assertEqual(self.log.read_text(), "dialog\n")
+        self.assertIn("Lost edit", (self.home / "preview").read_text())
+        answer.write_text("Send once")
+        self.assertEqual(self.launch("run", "jev", data=PAIR), "accepted\n")
+        self.assertEqual(self.log.read_text(), "dialog\ndialog\njev\n")
+
+    def test_no_cached_fallback(self):
+        (self.home / "deny").touch()
+        self.launch("run", "tavily", "test", rc=17)
+        self.assertEqual(self.log.read_text(), "tavily\n")
+
+    def test_tavily(self):
+        self.assertIn("correct", self.launch("run", "tavily", "test"))
+        self.assertEqual(self.log.read_text(), "tavily\n")
+
+    def test_mcp(self):
+        for action in ("gemini", "tavily-mcp"):
+            self.assertEqual(self.launch("run", action), "ready\n")
+        self.assertEqual(self.log.read_text(), "prepare\ngemini\nprepare\ntavily\n")
+
+    def test_zsh_scrubs_inherited_credentials(self):
+        self.env["ZDOTDIR"] = str(ROOT)
+        for flags in ("-c", "-lc"):
+            p = subprocess.run(["/bin/zsh", flags, "env"], capture_output=True,
+                               text=True, check=True, env=self.env)
+            for group in self.keys.values():
+                for key in group:
+                    self.assertNotIn(key + "=", p.stdout)
+        self.assertFalse(self.log.exists())
+
+
+if __name__ == "__main__":
+    unittest.main()

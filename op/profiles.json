@@ -1,0 +1,37 @@
+{
+  "gemini": [
+    "GOOGLE_AI_API_KEY"
+  ],
+  "confluent": [
+    "CONFLUENT_CLOUD_API_KEY",
+    "CONFLUENT_CLOUD_API_SECRET"
+  ],
+  "tavily": [
+    "TAVILY_API_KEY"
+  ],
+  "anthropic": [
+    "ANTHROPIC_API_KEY"
+  ],
+  "openai": [
+    "OPENAI_API_KEY"
+  ],
+  "xai": [
+    "XAI_API_KEY"
+  ],
+  "exa": [
+    "EXA_API_KEY"
+  ],
+  "jev": [
+    "TYPESAFE_API_KEY"
+  ],
+  "nebius": [
+    "NEBIUS_API_KEY"
+  ],
+  "fireworks": [
+    "FIREWORKS_API_KEY"
+  ],
+  "bambu": [
+    "BAMBU_X2D_ACCESS_CODE",
+    "BAMBU_A1MINI_ACCESS_CODE"
+  ]
+}
