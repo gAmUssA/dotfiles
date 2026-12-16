@@ -267,6 +267,24 @@ integration checks use temporary fixtures and require Kondo on PATH.
 
 ## The agent bits
 
+### Coding policy
+
+Install the Brewfile and keep a trusted checkout of
+[the policy](https://github.com/gAmUssA/coding-policy) on its default branch at
+`~/projects/coding-policy`. From this dotfiles checkout run
+`uv run --script agents/policy-install.py`. Repeat for a refresh. Review new
+commands in Codex with `/hooks` and start a new session.
+
+ACR installs published rules and skills under `~/.local/share/coding-policy/acr`.
+The installer links skills into the user directories. The native hooks run the
+trusted checkout for Claude Code and Codex only. They also work before the next
+policy release. Keep that checkout current. Local configuration backups live
+under `~/.local/state/coding-policy`.
+
+In a project with `agents.yaml`, run `acr realize` and `acr check`. Keep the
+reviewed `.agents/registry.lock` and `.agents/.gitignore` in Git. Never commit
+the local realization cache. Enroll a hosted reviewer separately.
+
 `claude/statusline.sh` is one status line for Claude Code, grok, agy, copilot,
 pi, and opencode. A segment is dropped when its field is absent, so a CLI that
 sends less than Claude does not render zeros. What it shows, when the payload

@@ -393,6 +393,15 @@ cannot set either one.
 
 ---
 
+### Install coding policy
+
+The Brewfile installs ACR. Clone `https://github.com/gAmUssA/coding-policy.git`
+into `~/projects/coding-policy` if missing. From `~/projects/dotfiles` run
+`uv run --script agents/policy-install.py`. Verify with
+`acr check --project "$HOME/.local/share/coding-policy/acr"`. Have the operator
+review changed commands with `/hooks` in Codex. Keep the Claude settings link
+intact. See [Coding policy](README.md#coding-policy) for project setup.
+
 ## 4. System settings + GUI app prefs (optional but nice)
 
 ```bash

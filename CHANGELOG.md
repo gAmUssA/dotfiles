@@ -2,6 +2,8 @@
 
 ## 2026-12-16
 
+- Install coding policy through ACR and keep its native session and handoff hooks in dotfiles.
+
 - Preview a redacted screenshot pair before approving two scoped Jev comparisons.
 
 - Shells no longer load a shared Keychain cache. `secrets` launches scoped

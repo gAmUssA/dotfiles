@@ -2,7 +2,7 @@
 # Configure agent status lines. Codex uses native footer items.
 #
 # The configs edited here are per-machine files the repo does not track (they
-# also hold trusted folders, tessl hooks with absolute paths, login state), so
+# also hold trusted folders, native hooks, login state), so
 # instead of linking them this sets one key in each and leaves the rest alone.
 # Idempotent; a CLI that is not installed is skipped. Run by linkall.sh.
 #
