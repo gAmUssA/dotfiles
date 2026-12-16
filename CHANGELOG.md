@@ -2,6 +2,8 @@
 
 ## 2026-12-16
 
+- Preview a redacted screenshot pair before approving two scoped Jev comparisons.
+
 - Shells no longer load a shared Keychain cache. `secrets` launches scoped
   Tavily, Nano Banana and approved Jev operations. Pi resolves Nebius on
   demand. Follow the [migration steps](README.md#moving-off-the-old-cache)

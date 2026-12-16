@@ -225,6 +225,10 @@ only. Anything a remote or headless tool needs on PATH goes in `.zshenv`.
   JSON on stdin. The operator must approve the preview. A 1Password session
   or a previous approval gives no permission to send more data. Never
   substitute an inherited credential. Keep findings separate on failure.
+- Only on an explicit request to compare redacted screenshots, run
+  `secrets run jev-images REFERENCE.png CANDIDATE.png`. Require the operator's
+  preview approval for both orders. Never substitute private screenshots or
+  use a hosted call as fallback. Keep deterministic UI checks.
 - `secrets status` and `secrets doctor` are offline. Never dump an environment,
   read a raw key into chat or log a provider command's secret output. If
   1Password is unavailable, report the missing setup and leave sign-in to

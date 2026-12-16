@@ -1,5 +1,8 @@
 """Exercise launchers using synthetic credentials and substitute external programs."""
 import json
+import base64
+import runpy
+from unittest.mock import patch, MagicMock
 import os
 from pathlib import Path
 import shutil
@@ -139,6 +142,48 @@ echo accepted
         answer.write_text("Send once")
         self.assertEqual(self.launch("run", "jev", data=PAIR), "accepted\n")
         self.assertEqual(self.log.read_text(), "dialog\ndialog\njev\n")
+
+    def test_image_preview_controls_vault_access(self):
+        file = self.home / "redacted.png"
+        png = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII="
+        file.write_bytes(b"bad")
+        self.launch("run", "jev-images", file, file, rc=1)
+        self.assertFalse(self.log.exists())
+        file.write_bytes(base64.b64decode(png))
+        answer = self.home / "answer"
+        answer.write_text("")
+        self.launch("run", "jev-images", file, file, rc=1)
+        self.assertEqual(self.log.read_text(), "dialog\n")
+        self.assertEqual(json.loads((self.home / "preview").read_text()), [png, png])
+        (self.home / "op/jev-images.py").write_text("""
+import json,os,sys
+assert os.environ["TYPESAFE_API_KEY"] == "fixture-jev"
+assert "UNRELATED" not in os.environ
+assert len(json.load(sys.stdin)) == 2
+print("image comparison")
+""")
+        answer.write_text(json.dumps([png, png]))
+        self.assertEqual(self.launch("run", "jev-images", file, file), "image comparison\n")
+        self.assertEqual(self.log.read_text(), "dialog\ndialog\njev\n")
+
+    def test_images_require_both_orders_and_never_redirect(self):
+        compare = runpy.run_path(str(ROOT / "op/jev-images.py"))["compare"]
+        for scores, expected in [([0.8, 1], "match"), ([0, 0.2], "different"), ([0.9, 0.1], "unclear")]:
+            client = MagicMock()
+            reply = client.getresponse.return_value
+            reply.status = 200
+            reply.read.side_effect = [json.dumps({"answers":{"match":{"type":"noul","noul":p}}}) for p in scores]
+            with patch.dict(os.environ, {"TYPESAFE_API_KEY": "fixture"}, clear=True), patch(
+                    "http.client.HTTPSConnection", return_value=client):
+                self.assertEqual(compare(["first", "second"]), expected)
+            self.assertEqual([json.loads(c.args[2])["assets"]["ui-first"]["data_base64"]
+                              for c in client.request.call_args_list], ["first","second"])
+        client.reset_mock()
+        reply.status = 302
+        with patch.dict(os.environ, {"TYPESAFE_API_KEY": "fixture"}, clear=True), patch(
+                "http.client.HTTPSConnection", return_value=client), self.assertRaises(ValueError):
+            compare(["first","second"])
+        self.assertEqual(client.request.call_count, 1)
 
     def test_no_cached_fallback(self):
         (self.home / "deny").touch()
