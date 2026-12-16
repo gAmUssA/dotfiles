@@ -67,6 +67,15 @@ same terminal. See [1Password session behavior](https://developer.1password.com/
 | Pi Nebius | Pi reads one reference through its provider command on first use. Pi may cache the result for its lifetime. |
 | Hosted Jev | `secrets run jev` asks for approval of the exact redacted comparison before contacting 1Password. |
 
+For an explicitly requested visual comparison, run
+`secrets run jev-images REFERENCE.png CANDIDATE.png` with two already
+redacted local PNGs (up to 4 MiB and 16 megapixels each). Inspect the
+originals and the preview. **Send pair** approves two paid TypeSafe Jev
+requests, one per image order. The launcher re-encodes the images locally
+and sends only the approved bytes. Cancel if a detail is too small to verify.
+A result of `unclear` calls for manual inspection. Always verify required
+controls and values independently.
+
 For a hosted comparison, check the text yourself. Omit private names, paths,
 logs, code and credentials. **Send once** sends the three fields to TypeSafe
 and may incur a charge. Cancel, timeout or a missing desktop means no send.
