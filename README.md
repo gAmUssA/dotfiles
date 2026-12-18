@@ -51,6 +51,7 @@ secrets list                       # registered actions
 secrets status                     # profile names and inherited state
 secrets doctor                     # check local tools, references and inheritance
 secrets run tavily "MLX releases" 5
+secrets run tavily '"VibeKey Driver" macOS' 5 --domain gamov.io --domain github.com --exact
 ```
 
 The first three commands work offline. They never read secret values from a
@@ -58,6 +59,12 @@ vault or print them. The doctor cannot verify your account or vault access.
 Sign in to 1Password and enable **Settings → Developer → Integrate with
 1Password CLI**. An authorization can cover more than one command in the
 same terminal. See [1Password session behavior](https://developer.1password.com/docs/cli/app-integration-security/).
+
+Tavily returns up to five results by default. Set a count from 1 to 20.
+Repeat `--domain` to limit results to specific hosts. Use `--exact` to
+match the whole query or put double quotes around just the phrases you
+want to match. In the second search, only `VibeKey Driver` has to match
+as a phrase. Run `secrets run tavily --help` to see the options offline.
 
 | Consumer | How it gets access |
 | --- | --- |
