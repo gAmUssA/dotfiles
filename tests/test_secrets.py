@@ -44,7 +44,10 @@ class SecretsTest(unittest.TestCase):
         self.command = self.bin / "secrets"
         self.command.write_text(launcher)
         self.command.chmod(0o700)
-        (self.bin / "jq").symlink_to(shutil.which("jq"))
+        jq = shutil.which("jq")
+        if not jq:
+            self.fail("The launcher tests require jq")
+        (self.bin / "jq").symlink_to(jq)
         self.fake("dialog", '''
 cat >"$HOME/preview"
 echo dialog >> "$HOME/events"
@@ -55,6 +58,9 @@ cat "$HOME/answer"
 [[ -z "${UNRELATED:-}" ]]
 if env | grep -q '=inherited$'; then exit 11; fi
 name=$(basename "$3" .refs)
+if [[ "$name" == tavily && "$5" == /bin/bash ]]; then
+  [[ $# == 6 && "$6" == "$HOME/op/tavily.sh" ]]
+fi
 echo "$name" >> "$HOME/events"
 [[ ! -f "$HOME/deny" ]] || exit 17
 while IFS='=' read -r var ref; do
@@ -68,7 +74,9 @@ exec "$@"
 [[ -z "${TAVILY_API_KEY:-}" && "$*" != *fixture* ]]
 read -r header
 [[ "$header" == 'Authorization: Bearer fixture-tavily' ]]
-jq -e '.query == "test" and .max_results == 5' <&3 >/dev/null
+[[ "$*" == *"--data-binary @/dev/fd/3 https://api.tavily.com/search" ]]
+cat <&3 >"$HOME/request.json"
+[[ ! -f "$HOME/offline" ]] || exit 22
 echo '{"answer":"correct","results":[]}'
 ''')
         self.fake("npx", '''
@@ -190,8 +198,62 @@ print("image comparison")
         self.launch("run", "tavily", "test", rc=17)
         self.assertEqual(self.log.read_text(), "tavily\n")
 
+    def tavily_request(self, *args):
+        self.assertIn("correct", self.launch("run", "tavily", *args))
+        return json.loads((self.home / "request.json").read_text())
+
     def test_tavily(self):
-        self.assertIn("correct", self.launch("run", "tavily", "test"))
+        self.assertIn("--domain", self.launch("run", "tavily", "--help"))
+        self.assertFalse(self.log.exists())
+        self.assertEqual(self.tavily_request("test"), {
+            "query": "test", "max_results": 5, "include_answer": True, "search_depth": "basic",
+        })
+        self.assertEqual(self.log.read_text(), "tavily\n")
+        self.assertEqual(self.tavily_request("test", "20")["max_results"], 20)
+        self.assertEqual(self.tavily_request("--", "-term")["query"], "-term")
+
+    def test_tavily_search_failure(self):
+        (self.home / "offline").touch()
+        self.assertEqual(self.launch("run", "tavily", "x", "--exact", rc=4), "")
+        self.assertEqual(self.log.read_text(), "tavily\n")
+
+    def test_tavily_domains_and_exact_phrases(self):
+        query = '"VibeKey Driver" macOS "Claude Code"'
+        request = self.tavily_request(query, "1", "--domain", "Gamov.IO", "--exact",
+                                      "--domain", "docs.github.com", "--domain", "gamov.io")
+        self.assertEqual(request, {
+            "query": query, "max_results": 1, "include_answer": True, "search_depth": "basic",
+            "include_domains": ["gamov.io", "docs.github.com"], "exact_match": True,
+        })
+        exact = self.tavily_request("VibeKey Driver", "--exact")
+        self.assertEqual(exact["query"], '"VibeKey Driver"')
+        self.assertIs(exact["exact_match"], True)
+        self.assertNotIn("include_domains", exact)
+        query = 'Calliope "VS Code" $HOME \\ notes Καλλιόπη'
+        scoped = self.tavily_request(query, "--domain", "ai-assisted.engineering")
+        self.assertEqual(scoped["query"], query)
+        self.assertEqual(scoped["include_domains"], ["ai-assisted.engineering"])
+        self.assertNotIn("exact_match", scoped)
+
+    def test_tavily_rejects_invalid_filters_before_lookup(self):
+        invalid = [
+            (), (" ",), ("x", "0"), ("x", "21"), ("x", "two"), ("x", "1", "2"),
+            ("x", "--domain"), ("x", "--domain", "--exact"), ("x", "--other"), ("x", "--ex"),
+            ('"open', "--exact"), ('a " " b', "--exact"), ('""', "--exact"),
+        ]
+        for domain in ("", "localhost", "127.0.0.1", "https://gamov.io", "gamov.io/projects", "x@gamov.io",
+                       "gamov.io:443", "a b.com", "*.com", "x..io", "-a.io", "a-.io", "x.io\n",
+                       "a" * 64 + ".io", ".".join(["x" * 63] * 4)):
+            invalid.append(("x", "--domain", domain))
+        for args in invalid:
+            with self.subTest(args=args):
+                self.launch("run", "tavily", *args, rc=1)
+        self.assertFalse(self.log.exists())
+
+    def test_tavily_domain_limit(self):
+        flags = [arg for i in range(300) for arg in ("--domain", f"s{i}.example.org")]
+        self.assertEqual(len(self.tavily_request("x", *flags)["include_domains"]), 300)
+        self.launch("run", "tavily", "x", *flags, "--domain", "another.org", rc=1)
         self.assertEqual(self.log.read_text(), "tavily\n")
 
     def test_mcp(self):

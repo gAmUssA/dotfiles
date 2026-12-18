@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-17
+
+- Limit Tavily searches with repeatable `--domain` filters and match
+  phrases with `--exact`. The launcher validates both before opening
+  1Password. See [ADR 0003](docs/adr/0003-tavily-search-filters.md).
+
 ## 2026-12-16
 
 - Install coding policy through ACR and keep its native session and handoff hooks in dotfiles.

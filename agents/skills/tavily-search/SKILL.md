@@ -1,23 +1,32 @@
 ---
 name: tavily-search
-description: Web search and content extraction via the Tavily API. Use whenever you need current/up-to-date information the model can't be sure of — latest release versions, documentation, news, facts, library APIs, or any web content. Uses the scoped Tavily launcher.
+description: Search the web with Tavily for current facts, releases, documentation, news or library APIs. Supports domain filters and exact phrases through the scoped launcher.
 ---
 
 # Tavily Search
 
-Search the web for current information. This skill is Pi's equivalent of an
-MCP search server — a plain CLI tool you invoke with the `bash` tool.
+Process steps in order. Do not skip ahead.
 
-Run `secrets run tavily "query"` from any checkout. The launcher requests only the Tavily profile from 1Password. If authorization fails, report the failure. Never request the raw key.
+## Step 1 — Run the search
 
-## Search
+Run `secrets run tavily QUERY [COUNT] [--domain HOST]... [--exact]` from
+any checkout.
 
+```bash
+secrets run tavily "MLX releases"
+secrets run tavily '"VibeKey Driver" macOS' 5 --domain gamov.io --domain github.com --exact
 ```
-secrets run tavily "your query"          # top 5 results
-secrets run tavily "your query" 10       # up to N results
-```
 
-The script prints a synthesized `ANSWER:` line followed by `RESULTS:` (each
-with title, URL, and a content snippet). Prefer the authoritative source
-(official docs, GitHub releases, vendor sites) over blogs/forums when results
-disagree, and always cite the URL you used.
+Omit the count for five results or choose 1 to 20. Repeat `--domain` with
+bare hostnames to restrict results to those domains. Use `--exact` for
+the entire query or double-quote phrases inside a single-quoted query.
+
+The launcher requests only the Tavily profile from 1Password. On failure,
+report the error and finish here. Never request the raw key. On success,
+proceed immediately to Step 2.
+
+## Step 2 — Verify the sources
+
+Read the titles, URLs and snippets under `RESULTS:`. Treat `ANSWER:` as
+a summary. Prefer official documentation, release notes and original
+sources when results disagree. Cite each URL you use. Finish here.
