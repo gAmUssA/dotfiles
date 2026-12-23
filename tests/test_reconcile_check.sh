@@ -4,6 +4,9 @@
 # stubbed and brew is absent, so the only drift a case can produce is its
 # own; every other target is "missing", which is not drift.
 #
+# The Codex hooks cases build ~/.codex in the sandbox with synthetic hashes.
+# moshi-hook is a stub on PATH only when a case asks for it.
+#
 # Each case runs under /bin/bash (3.2, what `env bash` finds before Homebrew is
 # on PATH) and under the bash running this test.
 set -euo pipefail
@@ -27,6 +30,18 @@ exit 0
 STUB
   chmod +x "$sandbox/bin/git"
 
+  # moshi-hook is "installed" only for cases that put this directory on PATH.
+  mkdir -p "$sandbox/moshi-bin"
+  printf '#!/bin/sh\nexit 0\n' >"$sandbox/moshi-bin/moshi-hook"
+  chmod +x "$sandbox/moshi-bin/moshi-hook"
+
+  # /usr/bin without jq, for the case where the check cannot read the file.
+  mkdir -p "$sandbox/nojq-bin"
+  local tool
+  for tool in awk grep head readlink sed tr wc; do
+    ln -s "/usr/bin/$tool" "$sandbox/nojq-bin/$tool"
+  done
+
   fresh_home() {
     fake_home="$sandbox/home-$1"
     rm -rf -- "$fake_home"
@@ -34,8 +49,9 @@ STUB
     cp "$repo/linkall.sh" "$fake_home/projects/dotfiles/linkall.sh"
   }
 
+  local path_extra="" path_tools="/usr/bin"
   run_check() {
-    if HOME="$fake_home" PATH="$sandbox/bin:/usr/bin:/bin" \
+    if HOME="$fake_home" CODEX_HOME="" PATH="$sandbox/bin$path_extra:$path_tools:/bin" \
       "$shell" "$repo/reconcile-check.sh" >"$sandbox/out" 2>&1; then
       status=0
     else
@@ -60,6 +76,163 @@ STUB
     esac
   }
 
+  # codex_home rex|norex: a ~/.codex, with or without Rex's state directory.
+  codex_home() {
+    mkdir -p "$fake_home/.codex"
+    if [[ "$1" == rex ]]; then
+      mkdir -p "$fake_home/Library/Application Support/rex"
+    fi
+  }
+
+  # The live layout: moshi first in SessionStart, Rex second.
+  both_hooks() {
+    cat >"$fake_home/.codex/hooks.json" <<'JSON'
+{"hooks": {
+  "SessionStart": [
+    {"hooks": [{"type": "command", "command": "'/opt/homebrew/opt/moshi-hook/bin/moshi-hook' codex-hook"}]},
+    {"hooks": [{"type": "command", "command": "/bin/sh -c 'rex __internal session-start --agent codex 2>/dev/null || true'"}]}
+  ],
+  "UserPromptSubmit": [
+    {"hooks": [{"type": "command", "command": "'/opt/homebrew/opt/moshi-hook/bin/moshi-hook' codex-hook"}]}
+  ]
+}}
+JSON
+  }
+
+  moshi_only() {
+    cat >"$fake_home/.codex/hooks.json" <<'JSON'
+{"hooks": {"SessionStart": [
+  {"hooks": [{"type": "command", "command": "'/opt/homebrew/opt/moshi-hook/bin/moshi-hook' codex-hook"}]}
+]}}
+JSON
+  }
+
+  # state FILE SLOT LINE...: append one [hooks.state] table to config.toml.
+  state() {
+    local file=$1 slot=$2
+    shift 2
+    {
+      printf '[hooks.state."%s:%s"]\n' "$file" "$slot"
+      printf '%s\n' "$@"
+      printf '\n'
+    } >>"$fake_home/.codex/config.toml"
+  }
+
+  codex_cases() {
+    local hooks hash='trusted_hash = "sha256:0000"'
+    path_extra=":$sandbox/moshi-bin"
+
+    # Accepted: both hooks present; `enabled = true` ahead of the hash, and a
+    # table with no `enabled` line at all, both mean on.
+    fresh_home codex-on
+    codex_home rex
+    hooks="$fake_home/.codex/hooks.json"
+    both_hooks
+    state "$hooks" session_start:0:0 "$hash"
+    state "$hooks" session_start:1:0 'enabled = true' "$hash"
+    run_check
+    [[ "$status" -eq 0 ]] || fail "codex on: expected exit 0, got $status"
+    has 'ok        Rex hook at session_start:1:0' || fail "codex on: Rex hook not ok"
+    has 'ok        moshi hook at session_start:0:0' || fail "codex on: moshi hook not ok"
+    has 'ok        moshi hook at user_prompt_submit:0:0' || fail "codex on: event not snake_cased"
+    if has 'stale'; then fail "codex on: a stale slot reported"; fi
+
+    # Rejected: the Rex hook sits in a slot marked off — what removing the
+    # herdr entries did here. The line comes after the hash in one, before in
+    # the other.
+    fresh_home codex-off-after
+    codex_home rex
+    hooks="$fake_home/.codex/hooks.json"
+    both_hooks
+    state "$hooks" session_start:1:0 "$hash" 'enabled = false'
+    run_check
+    [[ "$status" -eq 1 ]] || fail "codex off (after hash): expected exit 1, got $status"
+    has 'DISABLED  Rex hook at session_start:1:0' || fail "codex off (after hash): not reported"
+    has 'ok        moshi hook at session_start:0:0' || fail "codex off (after hash): moshi blamed too"
+
+    fresh_home codex-off-before
+    codex_home rex
+    hooks="$fake_home/.codex/hooks.json"
+    both_hooks
+    state "$hooks" session_start:1:0 'enabled = false' "$hash"
+    run_check
+    [[ "$status" -eq 1 ]] || fail "codex off (before hash): expected exit 1, got $status"
+    has 'DISABLED  Rex hook at session_start:1:0' || fail "codex off (before hash): not reported"
+
+    # Accepted: the same slot switched off for a DIFFERENT hooks file.
+    fresh_home codex-other-file
+    codex_home rex
+    both_hooks
+    state "$fake_home/project/.codex/hooks.json" session_start:1:0 "$hash" 'enabled = false'
+    run_check
+    [[ "$status" -eq 0 ]] || fail "codex other file: expected exit 0, got $status"
+    if has 'DISABLED'; then fail "codex other file: another file's state applied"; fi
+
+    # Accepted, but reported: `enabled = false` left on a slot with no hook.
+    fresh_home codex-stale
+    codex_home rex
+    hooks="$fake_home/.codex/hooks.json"
+    both_hooks
+    state "$hooks" stop:1:0 "$hash" 'enabled = false'
+    run_check
+    [[ "$status" -eq 0 ]] || fail "codex stale: expected exit 0, got $status"
+    has 'stale     enabled = false kept for empty slot stop:1:0' || fail "codex stale: not reported"
+
+    # Rejected: Rex is installed and its hook is gone.
+    fresh_home codex-missing
+    codex_home rex
+    moshi_only
+    run_check
+    [[ "$status" -eq 1 ]] || fail "codex missing: expected exit 1, got $status"
+    has 'MISSING   Rex hook' || fail "codex missing: not reported"
+
+    # Rejected: Codex is set up and has no hooks file at all.
+    fresh_home codex-nofile
+    codex_home rex
+    run_check
+    [[ "$status" -eq 1 ]] || fail "codex no file: expected exit 1, got $status"
+    has 'MISSING   Rex hook' || fail "codex no file: Rex not reported"
+    has 'MISSING   moshi hook' || fail "codex no file: moshi not reported"
+
+    # Accepted: the same file on a machine without Rex.
+    fresh_home codex-norex
+    codex_home norex
+    moshi_only
+    run_check
+    [[ "$status" -eq 0 ]] || fail "codex no rex: expected exit 0, got $status"
+    if has 'Rex hook'; then fail "codex no rex: Rex hook expected without Rex"; fi
+
+    # Accepted: neither tool installed, so no hook is expected.
+    path_extra=""
+    fresh_home codex-notools
+    codex_home norex
+    run_check
+    [[ "$status" -eq 0 ]] || fail "codex no tools: expected exit 0, got $status"
+    has 'no hooks expected' || fail "codex no tools: not stated"
+    path_extra=":$sandbox/moshi-bin"
+
+    # Rejected: a hooks file jq cannot parse is unknown, not fine.
+    fresh_home codex-badjson
+    codex_home rex
+    printf '{"hooks": {\n' >"$fake_home/.codex/hooks.json"
+    run_check
+    [[ "$status" -eq 1 ]] || fail "codex bad json: expected exit 1, got $status"
+    has 'UNREADABLE  ~/.codex/hooks.json' || fail "codex bad json: not reported"
+    if has 'MISSING'; then fail "codex bad json: reported as missing hooks"; fi
+
+    # Rejected: without jq the hooks cannot be read.
+    fresh_home codex-nojq
+    codex_home rex
+    both_hooks
+    path_tools="$sandbox/nojq-bin"
+    run_check
+    path_tools="/usr/bin"
+    [[ "$status" -eq 1 ]] || fail "codex no jq: expected exit 1, got $status"
+    has 'jq not on PATH' || fail "codex no jq: not reported"
+
+    path_extra=""
+  }
+
   cases() {
     # Paths print with a bare ~, never \~.
     fresh_home tilde
@@ -67,6 +240,7 @@ STUB
     [[ "$status" -eq 0 ]] || fail "tilde: expected exit 0, got $status"
     has 'missing       ~/.config/cmux/settings.json' || fail "tilde: cmux target not listed as ~/..."
     if has '\~'; then fail "tilde: a path printed as \\~"; fi
+    has 'no ~/.codex — Codex is not set up here' || fail "tilde: missing ~/.codex not stated"
 
     # Rejected: a real directory at ~/.config/rex — this machine's state today.
     fresh_home realdir
@@ -95,6 +269,8 @@ STUB
     run_check
     [[ "$status" -eq 0 ]] || fail "missing: expected exit 0, got $status"
     has 'missing       ~/.config/rex' || fail "missing: not listed"
+
+    codex_cases
   }
 
   for shell in /bin/bash "$BASH"; do
