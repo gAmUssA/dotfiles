@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-23
+
+- `reconcile-check.sh` audits Codex hooks. It reports a Rex or moshi hook
+  that is missing from `~/.codex/hooks.json` or sits in a slot that
+  `config.toml` marks `enabled = false`.
+
 ## 2026-12-17
 
 - Limit Tavily searches with repeatable `--domain` filters and match

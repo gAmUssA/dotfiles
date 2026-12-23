@@ -72,7 +72,9 @@ tmux-assistant-resurrect and Paseo have both done it.
 - Install machine guidance with `uv run --script agents/policy-install.py`.
   ACR owns the generated rules and skills. Keep native Claude hooks here and
   Codex hooks in its local configuration. Keep the trust prompts and unrelated
-  command groups intact. A project lock belongs in Git alongside `agents.yaml`.
+  command groups intact. Codex stores each hook's on/off state by position, so
+  removing one entry can leave the next hook disabled: `reconcile-check.sh`
+  reports that. A project lock belongs in Git alongside `agents.yaml`.
 - Never "fix" drift by picking a side. Diff both, union the hooks **as a set**,
   then relink.
 
