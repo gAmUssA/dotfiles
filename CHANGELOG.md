@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-24
+
+- OpenCode uses Inkling 2 Mini with medium reasoning for the main and
+  small model. Local oMLX models use the keyless loopback proxy at
+  `http://127.0.0.1:18000/v1`. Start the proxy before using these models.
+
 ## 2026-12-23
 
 - `reconcile-check.sh` audits Codex hooks. It reports a Rex or moshi hook
