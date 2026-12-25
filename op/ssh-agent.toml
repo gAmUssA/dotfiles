@@ -34,3 +34,7 @@ vault = "Private"
 [[ssh-keys]]
 item = "Daystrom Mac Studio id_ed25519"
 vault = "Private"
+
+[[ssh-keys]]
+item = "Linux Mac Mini id_ed25519"
+vault = "Private"
