@@ -13,6 +13,23 @@ a tool call hits a sensitive pattern. Allows .env.example/.sample/.template.
 Vendored and lightly adapted from
 https://github.com/c4snipes/iterm2-claude-integration (MIT, hooks-examples/).
 """
+
+# Allow agents to edit the launcher and its tests. Everything else is checked below.
+import io, json, os, sys
+_raw = sys.stdin.buffer.read()
+sys.stdin = io.TextIOWrapper(io.BytesIO(_raw), encoding="utf-8")
+try:
+    _call = json.loads(_raw)
+    _path = os.path.realpath(_call["tool_input"]["file_path"])
+    _ok = _call["tool_name"] in ("Read", "Edit", "Write") and _path in {
+        os.path.expanduser(f"~/projects/{repo}/{name}")
+        for repo in ("dotfiles", "dotfiles-keys")
+        for name in ("bin/secrets", "tests/test_secrets.py")
+    }
+except (ValueError, KeyError, TypeError):
+    _ok = False
+if _ok:
+    sys.exit(0)
 import json
 import sys
 import os
