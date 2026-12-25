@@ -7,6 +7,22 @@ Your tmux prefix is: **`Ctrl-Space`**
 
 Press the prefix key before any of the shortcuts listed below.
 
+## Session and URL pickers
+
+| After `Ctrl-Space` | tmux and Rex |
+|---|---|
+| `o` | Search sessions, pinned projects and zoxide with Sesh previews |
+| `s` | Open the native session picker |
+| `u` | Search links on screen and in the last 2,000 lines of scrollback |
+| `Enter` | Toggle the scratch shell for this directory |
+| `g` | Toggle Lazygit for this directory |
+| `y` | Toggle Claude for this directory |
+
+Repeat a toggle to hide the popup while the program runs. Use the same
+shortcut in its original directory to resume, or exit the program to close it.
+In Rex, `o` includes connected hosts as `session@host`. In tmux, uppercase
+`U` still updates TPM plugins and `Ctrl-u` resizes the pane.
+
 ## 🏷️ **Renaming Shortcuts**
 
 ### **Rename Pane**

@@ -59,6 +59,15 @@
 - oMLX is no longer a Brewfile formula on daystrom. The desktop app owns the
   server on port 8000, and the formula would have started a second one.
 
+## 2026-12-14
+
+- Rex and tmux share `Ctrl-Space o` for Sesh previews, `s` for the native
+  session picker and `u` for links in the current pane. Sesh includes the
+  other Macs registered with Rex. Connect each host in the app to switch.
+- Repeat `Ctrl-Space Enter`, `g` or `y` to hide and resume a directory's shell,
+  Lazygit or Claude. In Rex, **Restore Minimized Pane** finds hidden panes
+  across the session's tabs.
+
 ## 2026-12-12
 
 - The agent status line installer adds the current Git branch to Codex.

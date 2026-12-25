@@ -760,6 +760,30 @@ rex -S ds9 ls                   # the host's sessions, not the laptop's
 
 Pick the host before starting work, or the command runs on the laptop.
 
+### Sesh across hosts
+
+Use Sesh 2.36 or newer on **each** Mac (`sesh --version`, then `brew upgrade sesh`
+if needed). Keep the default multiplexer detection so tmux over mosh still works.
+The linked `sesh/sesh.toml` enables `all_hosts`. Each server needs its own list
+of peers, so register the laptop or other Macs in the reverse direction too.
+Keep addresses in Rex's host list, outside the repo.
+
+In the Rex app, check **Settings → Remote Hosts** on each Mac. Add any
+missing hosts there, connect them and enable **Settings → General → Client
+Info → Remote Control**. A CLI connection alone lets Sesh list and preview
+remote sessions. Switching needs the app connected to the destination.
+Check both directions
+from Rex terminals with `rex hosts check` and `sesh list --running --no-cache`.
+Press `Ctrl-Space o` to preview and select a `session@host` entry. From that
+session, use the same keys to return. `Ctrl-Space s` is the native picker.
+
+For a remote web server, run `rex open http://localhost:8080` in its Rex
+session or pick the printed URL with `Ctrl-Space u`. The browser should open
+on the client. Check that `Ctrl-Space Enter` hides and restores the same
+shell by comparing `echo $$` before and after.
+
+### Rex server persistence
+
 `rex server tailscale on` is **runtime-only**: a restarted server goes back to
 its start flags. Check `rex server status` after any restart or reboot.
 
