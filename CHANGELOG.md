@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-12-25
+
+- `secrets exec PROFILES -- COMMAND` runs any command with only the keys you
+  name, and `secrets shell PROFILES` opens a console session with them. OpenAI,
+  Tavily and Google AI open without a prompt through a read-only service
+  account. Each Mac needs [the token stored once](AGENTS.md#secrets). See
+  [ADR 0004](docs/adr/0004-unattended-key-access.md).
+- The `onepassword-keys` skill teaches agents to use the launcher.
+  `linkall.sh` links it and `tavily-search` for Claude Code as well.
+
 ## 2026-12-24
 
 - OpenCode uses Inkling 2 Mini with medium reasoning for the main and
