@@ -344,10 +344,28 @@ Two things worth knowing if you're copying the banner onto macOS 26 (Tahoe):
 I wrote a long blog post on the notification rabbit holes, with screenshots.
 The `.adoc` is in my writing repo.
 
-## The tmux bits
+## Rex and tmux
 
-- `prefix + y` opens a floating popup tied to the current directory.
-  Session name is `claude-<md5-of-cwd>`, so the same directory always reattaches to the same Claude session.
+Both use `Ctrl-Space` as the prefix. Press `o` after it to search sessions
+with previews, pinned projects and zoxide, or `s` for the native picker.
+Previews appear when the popup has at least 80 columns. Sesh auto-detects
+the multiplexer. In Rex, [register each host](SETUP-NEW-MACHINE.md#rex-server)
+to include remote sessions as `session@host`.
+
+- `prefix + u` picks links from the pane and 2,000 lines of scrollback. In Rex,
+  `rex open` opens the selected link on the client and forwards localhost.
+  Inside a Rex float the picker reads HTTP(S) links from that pane directly.
+- `prefix + Enter`, `g` and `y` toggle a shell, Lazygit and Claude respectively.
+  Repeat the same chord to hide the running program. Return to the directory
+  where you opened it to resume, even if you ran `cd` inside the popup.
+  Exiting the program ends it. The local model picker stays on `prefix + a`.
+- Rex uses one named floating pane per tool and directory in a session.
+  **Restore Minimized Pane** in the command palette finds hidden panes across
+  its tabs. Renaming a popup gives it a separate identity. In tmux each
+  popup has a detached session, keeping the original `claude-<md5-of-cwd>` names.
+
+### tmux details
+
 - Window names stay the directory basename. The robot glyph on a window that is running an agent is drawn by tmux-agentbar's window-status script, which walks the process tree (claude, copilot, aider, codex, gemini, and others).
 - `extended-keys always` plus `terminal-features 'xterm*:extkeys'` makes Shift+Enter work inside tmux, so Claude's "newline in prompt" behavior survives the multiplexer.
 - Prefix-free pane and workspace chords are Ctrl+Alt, shared with Rex. Alt belongs to the program in the pane. Change a binding in one, change it in the others, then update `tmux-help.md` and `tmux-shortcuts.md`.

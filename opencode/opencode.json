@@ -149,18 +149,23 @@
     }
   },
   "mcp": {
-    "tavily": {
-      "type": "local",
-      "command": ["secrets", "run", "tavily-mcp"],
-      "enabled": true
-    },
-    "railway": {
-      "command": [
-        "railway",
-        "mcp"
-      ],
-      "enabled": true,
-      "type": "local"
+    "servers": {
+      "tavily": {
+        "type": "local",
+        "command": ["secrets", "run", "tavily-mcp"],
+        "protocol": "legacy",
+        "timeout": {
+          "startup": 90000
+        }
+      },
+      "railway": {
+        "type": "local",
+        "command": [
+          "railway",
+          "mcp"
+        ],
+        "protocol": "legacy"
+      }
     }
   }
 }

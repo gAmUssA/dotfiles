@@ -277,7 +277,7 @@
     "composio@composio": false,
     "i-have-adhd@i-have-adhd": true,
     "cc-plugin-you-should-know@builtin": true,
-    "filetree@claude-code-filetree": true,
+    "filetree@claude-code-filetree": false,
     "supabase@claude-plugins-official": true,
     "watch@watch-skill": true
   },
@@ -441,7 +441,10 @@
   "mcpServers": {
     "nanobanana-mcp": {
       "command": "secrets",
-      "args": ["run", "gemini"]
+      "args": [
+        "run",
+        "gemini"
+      ]
     }
   }
 }

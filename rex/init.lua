@@ -43,7 +43,9 @@ rex.bind("ctrl+space>ctrl+h", "pane.resize", { direction = "left" })
 rex.bind("ctrl+space>ctrl+j", "pane.resize", { direction = "down" })
 rex.bind("ctrl+space>ctrl+u", "pane.resize", { direction = "up" })
 rex.bind("ctrl+space>ctrl+l", "pane.resize", { direction = "right" })
-rex.bind("ctrl+space>o", "session.switch")
+rex.bind("ctrl+space>s", "session.switch")
+rex.bind("ctrl+space>o", "sesh_picker")
+rex.bind("ctrl+space>u", "sesh_url")
 rex.bind("ctrl+space>shift+p", "pane.rename")
 rex.bind("ctrl+space>t", "pane.rename")
 
@@ -54,48 +56,12 @@ rex.bind("shift+cmd+right", "client.tab.move", { direction = "forward" })
 rex.bind("cmd+left", "pane.send_key", { key = "ctrl+a" })
 rex.bind("cmd+right", "pane.send_key", { key = "ctrl+e" })
 
--- Floating "popups", in place of tmux display-popup and Herdr [[keys.command]].
--- Opens a floating pane in the focused pane's directory; it closes when the program exits.
-local function pane_cwd(block_id)
-  local terminal = "com.superlogical.terminal"
-  local r = block_id and rex.block.call(terminal, "pwd", { block_id = block_id })
-  if r and r.pwd and r.pwd ~= "" then
-    local path = r.pwd:gsub("^file://[^/]*", "")
-    return (path:gsub("%%(%x%x)", function(h) return string.char(tonumber(h, 16)) end))
-  end
-  local p = block_id and rex.block.call(terminal, "process", { block_id = block_id })
-  if p then
-    return (p.foreground and p.foreground.cwd) or (p.child and p.child.cwd) or p.home
-  end
-end
+require("popups")
 
-rex.action{
-  name = "popup",
-  title = "Open Floating Pane Here",
-  description = "Run a command (or a shell) in a floating pane in the focused pane's directory.",
-  args = { command = "string?", size = "number?" },
-  run = function(ctx, args)
-    local size = args.size or 0.8
-    local margin = (1 - size) / 2
-    local options = { cwd = pane_cwd(ctx.block_id) }
-    if args.command and args.command ~= "" then
-      options.command = { "/bin/zsh", "-lic", args.command }
-    end
-    local _, err = rex.session.new_layer{
-      session_id = ctx.session_id,
-      bounds = { margin, margin, size, size },
-      focus = true,
-      layout = rex.layout.block{ flavor = "com.superlogical.terminal.shell", options = options },
-    }
-    if err then error(err) end
-  end,
-}
-
-rex.bind("ctrl+space>g", "popup", { command = "lazygit", size = 0.9 })
-rex.bind("ctrl+space>enter", "popup", {})
--- --continue picks up this directory's last conversation (tmux reattached a per-directory session);
--- falls back to a new one when there is none.
-rex.bind("ctrl+space>y", "popup", { command = "claude --continue || claude" })
+rex.bind("ctrl+space>g", "popup", { toggle = "Lazygit", command = "lazygit", size = 0.9 })
+rex.bind("ctrl+space>enter", "popup", { toggle = "Shell" })
+-- Only a fresh pane needs to look for the directory's last conversation.
+rex.bind("ctrl+space>y", "popup", { toggle = "Claude", command = "claude --continue || claude" })
 -- Quick question to a local model (pi on Inkling via oMLX); `ask qwen4` and `ask flint` from any shell.
 -- ctrl+space a picks the model first, like tmux's prefix + a menu (scripts/ask-picker.zsh).
 rex.bind("ctrl+space>a", "popup", { command = "~/.config/rex/scripts/ask-picker.zsh", size = 0.8 })
@@ -115,3 +81,16 @@ rex.bind("ctrl+space>ctrl+k", "com.superlogical.terminal.clear")
 rex.bind("ctrl+space>shift+/", "client.key_hints.show")  -- ?, Rex's own live key list
 -- Herdr's last_pane.
 rex.bind("ctrl+space>space", "pane.focus_previous")
+
+-- trellis bean board (~/projects/beandeck): palette actions trellis_board and trellis_team.
+-- Only on Macs with that checkout: a missing module would stop this whole config.
+local beandeck = os.getenv("HOME") .. "/projects/beandeck"
+local module = io.open(beandeck .. "/rex/trellis.lua")
+if module then
+  module:close()
+  package.path = package.path .. ";" .. beandeck .. "/rex/?.lua"
+  require("trellis").setup{
+    bin = beandeck .. "/target/release/trellis",
+    key = "ctrl+space>b",
+  }
+end

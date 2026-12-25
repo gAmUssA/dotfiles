@@ -1,13 +1,21 @@
-# sesh — smart tmux session manager config
+# Sesh 2.36+ auto-detects Rex and tmux, including tmux inside Rex.
 # https://github.com/joshmedeski/sesh
-#
-# sesh auto-discovers sessions from: existing tmux, zoxide history, tmuxinator,
-# and this file. Pinned projects below always appear at the top of the picker.
 #
 # Default session-name strategy is the directory basename, which matches
 # claude-dev.sh's `basename "$target"` so there's no duplicate-session drift.
 
 default_session = { startup_command = "" }
+
+# Each Mac registers the other hosts with `rex hosts add`. Keep endpoints local.
+[rex]
+all_hosts = true
+
+# Keep a preview in an 80-column popup. Narrower phone panes get the list alone.
+[tui]
+preview_min_width = 80
+
+[url]
+history = 2000
 
 # Pinned projects — always visible in `sesh list`
 [[session]]

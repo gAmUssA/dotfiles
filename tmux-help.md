@@ -33,8 +33,7 @@
 |---|---|
 | `Ctrl + Alt + Shift + P / N` *(no prefix)* | prev / next session |
 | `prefix + s` | native session picker |
-| `prefix + o` | **sessionx** popup (fuzzy, with preview) |
-| `prefix + y` | per-dir **Claude** popup (spawns/reattaches) |
+| `prefix + o` | **Sesh** session picker with previews, pins and zoxide directories |
 | `prefix + N` | new session |
 | `prefix + $` | rename session |
 | `prefix + d` | detach (session keeps running) |
@@ -42,12 +41,16 @@
 ## Popups
 | Key | Action |
 |---|---|
-| `prefix + g` | **lazygit** in popup (scoped to pane cwd) |
-| `prefix + Enter` | ephemeral **shell** peek (scoped to pane cwd) |
-| `prefix + y` | Claude per-dir popup (auto-spawn/reattach by cwd MD5) |
-| `prefix + o` | sessionx fuzzy picker |
+| `prefix + g` | toggle **lazygit** for this directory |
+| `prefix + Enter` | toggle a **scratch shell** for this directory |
+| `prefix + y` | toggle **Claude** for this directory |
+| `prefix + u` | pick a URL from the pane and 2,000 lines of scrollback (`U` updates plugins) |
 | `prefix + a` | **AI chat menu**: Inkling, Qwen4 or Flint through `ask` (pi, read-only tools, a conversation per model and directory), then the older Ollama models. Rex: `ctrl+space a` opens the same picker (fzf; Ollama chats there don't persist). |
 | `prefix + ?` | this cheat sheet |
+
+Repeat `g`, `Enter` or `y` with the prefix to hide a popup. The next press
+from its original directory brings the same process back. Exit the program
+to close it. Rex also has **Restore Minimized Pane** in its command palette.
 
 ## Copy / scroll / clear
 | Key | Action |
