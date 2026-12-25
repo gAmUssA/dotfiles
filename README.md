@@ -50,6 +50,9 @@ workers and other parent apps on native sign-in. The shared launcher is
 secrets list                       # registered actions
 secrets status                     # profile names and inherited state
 secrets doctor                     # check local tools, references and inheritance
+secrets exec openai -- python eval.py       # any command, with only the named keys
+secrets exec openai,gemini -- npm test
+secrets shell openai               # a console session with one key
 secrets run tavily "MLX releases" 5
 secrets run tavily '"VibeKey Driver" macOS' 5 --domain gamov.io --domain github.com --exact
 ```
@@ -59,6 +62,26 @@ vault or print them. The doctor cannot verify your account or vault access.
 Sign in to 1Password and enable **Settings → Developer → Integrate with
 1Password CLI**. An authorization can cover more than one command in the
 same terminal. See [1Password session behavior](https://developer.1password.com/docs/cli/app-integration-security/).
+
+### Keys for any command, including unattended agents
+
+`secrets list` shows how each profile opens:
+
+- **unattended**: the item is in the `Agents Unattended` vault. A read-only
+  1Password service account opens it with no prompt. OpenAI, Tavily and
+  Google AI work this way.
+- **approval on screen**: every other profile. Someone approves at the Mac.
+
+The command inherits your environment plus the keys you named. It can read
+those keys, and any process running as you can reach the unattended vault, so
+keep that vault small and set spending limits with each provider. Output is
+masked when piped and unmasked in a terminal. Jev is not available to `exec`.
+
+Agents learn this from the `onepassword-keys` skill. To store the service
+account token on a Mac, follow [AGENTS.md](AGENTS.md#secrets). The reasons are
+in [ADR 0004](docs/adr/0004-unattended-key-access.md).
+
+### Registered actions
 
 Tavily returns up to five results by default. Set a count from 1 to 20.
 Repeat `--domain` to limit results to specific hosts. Use `--exact` to
@@ -93,7 +116,7 @@ secrets run jev <<'PAIR'
 PAIR
 ```
 
-The launcher uses [op run](https://developer.1password.com/docs/cli/reference/commands/run/)
+Registered actions use [op run](https://developer.1password.com/docs/cli/reference/commands/run/)
 with one profile, a small environment and a fixed executable. A child of that
 executable can inherit its key. Restart the affected consumer after rotating
 a credential. The two MCP launchers prepare pinned npm packages before key
@@ -114,8 +137,8 @@ launcher path in that client's local settings.
    Only then run `opclear --remove-legacy-cache` from Zsh to delete the old
    shared item. This cannot revoke credentials already held by running processes.
 
-Profiles with no registered action are references for future app-specific
-integrations. They confer no automatic access. See [agent rules](AGENTS.md#secrets).
+Profiles with no registered action are available through `secrets exec`. No
+profile loads by itself. See [agent rules](AGENTS.md#secrets).
 
 ### Claude Code settings
 

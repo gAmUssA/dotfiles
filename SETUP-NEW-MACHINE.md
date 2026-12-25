@@ -76,7 +76,15 @@ The operator signs in to the desktop app and enables **Settings â†’ Developer â†
 Integrate with 1Password CLI**. This is separate from the SSH agent. Confirm
 the launcher is linked at `~/.local/bin/secrets` and run `secrets doctor`
 in a new terminal. The doctor checks local wiring only. Use native login for
-agent apps. See [the migration steps](README.md#moving-off-the-old-cache)
+agent apps.
+
+For unattended agents, the operator stores the service account token in this
+Mac's login Keychain with the command in [AGENTS.md](AGENTS.md#secrets). The
+token does not sync between Macs. Until it is stored, every profile asks for
+approval on screen. Check it with
+`secrets exec openai -- sh -c 'echo ${#OPENAI_API_KEY}'`, which prints a length.
+
+See [the migration steps](README.md#moving-off-the-old-cache)
 before removing any legacy Keychain data.
 
 ## Reconciling a machine that is already set up
