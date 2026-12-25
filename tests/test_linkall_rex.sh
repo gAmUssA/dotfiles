@@ -70,12 +70,24 @@ main() (
   expect_linked "fresh HOME"
   [[ "$(readlink "$fake_home/.local/bin/secrets")" == "$dotfiles/bin/secrets" ]] ||
     fail "missing secrets launcher"
+  for dir in .agents .claude; do
+    for skill in tavily-search onepassword-keys; do
+      [[ "$(readlink "$fake_home/$dir/skills/$skill")" == "$dotfiles/agents/skills/$skill" ]] ||
+        fail "missing $dir/skills/$skill link"
+    done
+  done
+  # A real skill directory holds someone's own files: keep it and say so.
+  rm "$fake_home/.claude/skills/tavily-search"
+  mkdir "$fake_home/.claude/skills/tavily-search"
+  echo keep >"$fake_home/.claude/skills/tavily-search/SKILL.md"
   mkdir -p "$fake_home/.config/op"
   ln -s "$dotfiles/op/agents.refs" "$fake_home/.config/op/agents.refs"
 
   # Re-running replaces the link rather than nesting a second one inside it.
   run_linkall
   expect_linked "second run"
+  [[ "$(cat "$fake_home/.claude/skills/tavily-search/SKILL.md")" == keep ]] || fail "overwrote a skill"
+  stderr_has '.claude/skills/tavily-search is not a link' || fail "no skip message for a real skill"
   [[ ! -L "$fake_home/.config/op/agents.refs" ]] || fail "legacy link left behind"
   rm "$fake_home/.local/bin/secrets"
   echo keep >"$fake_home/.local/bin/secrets"

@@ -213,8 +213,33 @@ only. Anything a remote or headless tool needs on PATH goes in `.zshenv`.
   clears inherited profile variables, including in non-interactive Zsh. Never
   restore global exports or load the legacy Keychain blob.
 - Use native agent sign-in. For scoped work use the fixed commands in
-  [README.md](README.md#secrets-in-shells-and-agent-apps). Never pass a shell,
-  arbitrary command or additional MCP arguments to the launcher.
+  [README.md](README.md#secrets-in-shells-and-agent-apps), or
+  `secrets exec PROFILE[,PROFILE] -- COMMAND` for anything else. Name only
+  the profiles that command needs. Never pass extra arguments to the fixed
+  MCP actions. The `onepassword-keys` skill has the details.
+- **Unattended keys.** Profiles that reference the `Agents Unattended` vault
+  open through a read-only service account, with no prompt. Any process
+  running as the user can reach that vault, so keep it small and never move
+  the Jev key there. The operator stores the token by copying it and running
+  the command below. Do not use the `security ... -w` prompt: it silently
+  cuts input at 128 characters.
+
+  ```zsh
+  t=$(pbpaste | tr -d '[:space:]')
+  if [[ $t == ops_* && ${#t} -gt 500 ]]; then
+    printf 'add-generic-password -U -a %s -s op-agents-unattended -w %s\n' "$USER" "$t" | security -i &&
+      echo "stored ${#t} characters" && pbcopy </dev/null
+  else
+    echo "not stored: the clipboard has ${#t} characters"
+  fi
+  unset t
+  ```
+
+  macOS keeps the login Keychain closed to a plain SSH session. Run
+  `security unlock-keychain` there first. Rex and terminals started on the
+  Mac need no unlock.
+- `secrets exec` sets `SECRETS_KEEP` so `.zshenv` spares the keys it loaded.
+  Never export that variable by hand.
 - Jev is opt-in for each redacted finding pair. Use `secrets run jev` with
   JSON on stdin. The operator must approve the preview. A 1Password session
   or a previous approval gives no permission to send more data. Never

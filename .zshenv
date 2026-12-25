@@ -1,9 +1,13 @@
 # Drop keys inherited from older terminals and persistent Rex/tmux servers.
 # Keep in sync with op/profiles.json. Never contact a secret store at startup.
-unset GOOGLE_AI_API_KEY CONFLUENT_CLOUD_API_KEY CONFLUENT_CLOUD_API_SECRET
-unset TAVILY_API_KEY ANTHROPIC_API_KEY OPENAI_API_KEY XAI_API_KEY EXA_API_KEY
-unset TYPESAFE_API_KEY NEBIUS_API_KEY FIREWORKS_API_KEY
-unset BAMBU_X2D_ACCESS_CODE BAMBU_A1MINI_ACCESS_CODE
+# `secrets exec` and `secrets shell` name the keys they loaded in SECRETS_KEEP.
+for __key in GOOGLE_AI_API_KEY CONFLUENT_CLOUD_API_KEY CONFLUENT_CLOUD_API_SECRET \
+  TAVILY_API_KEY ANTHROPIC_API_KEY OPENAI_API_KEY XAI_API_KEY EXA_API_KEY \
+  TYPESAFE_API_KEY NEBIUS_API_KEY FIREWORKS_API_KEY \
+  BAMBU_X2D_ACCESS_CODE BAMBU_A1MINI_ACCESS_CODE; do
+  [[ " ${SECRETS_KEEP:-} " == *" $__key "* ]] || unset "$__key"
+done
+unset __key
 
 # Read by every zsh, including non-interactive SSH exec sessions (which skip
 # .zshrc). Keeps Homebrew tools — notably mosh-server for incoming mosh

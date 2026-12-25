@@ -195,11 +195,19 @@ ln -s ~/projects/dotfiles/pi/models.json ~/.pi/agent/models.json
 mkdir -p ~/.copilot
 rm -f ~/.copilot/mcp-config.json
 ln -s ~/projects/dotfiles/copilot/mcp-config.json ~/.copilot/mcp-config.json
-# Shared agent skill (SKILL.md open standard) in the universal ~/.agents/skills
-# location — discovered by OpenCode, Pi, AND Claude Code alike. Pi has no MCP,
-# so web search is a skill (CLI tool + SKILL.md) rather than an MCP server.
-rm -rf ~/.agents/skills/tavily-search
-ln -s ~/projects/dotfiles/agents/skills/tavily-search ~/.agents/skills/tavily-search
+# Shared agent skills (SKILL.md open standard). OpenCode, Pi and Codex read
+# ~/.agents/skills. Claude Code reads only ~/.claude/skills, so link both.
+mkdir -p ~/.claude/skills
+for skill in tavily-search onepassword-keys; do
+  for dir in ~/.agents/skills ~/.claude/skills; do
+    if [ -e "$dir/$skill" ] && [ ! -L "$dir/$skill" ]; then
+      echo "skip: $dir/$skill is not a link, reconcile it before relinking" >&2
+      continue
+    fi
+    rm -f "$dir/$skill"
+    ln -s ~/projects/dotfiles/agents/skills/"$skill" "$dir/$skill"
+  done
+done
 
 # micro editor — file-level symlinks (NOT the whole dir: micro keeps machine
 # state in ~/.config/micro/backups and buffers alongside the config).
@@ -264,7 +272,7 @@ ls -lah ~/.config/cmux/settings.json
 ls -lah ~/.config/rex
 ls -lah ~/.claude/settings.json ~/.claude/statusline.sh ~/.claude/stop-hook.sh
 ls -lah ~/.config/Hammerspoon2/init.js ~/.config/Hammerspoon2/proc.js ~/.config/Hammerspoon2/agents.js
-ls -lah ~/.config/opencode/opencode.json ~/.pi/agent/models.json ~/.copilot/mcp-config.json ~/.agents/skills/tavily-search
+ls -lah ~/.config/opencode/opencode.json ~/.pi/agent/models.json ~/.copilot/mcp-config.json ~/.agents/skills/tavily-search ~/.claude/skills/onepassword-keys
 ls -lah ~/.local/bin/secrets
 ls -lah ~/.config/1Password/ssh/agent.toml
 echo "git hooks -> $(git -C ~/projects/dotfiles config core.hooksPath) ($(cd ~/projects/dotfiles/githooks && echo *))"
