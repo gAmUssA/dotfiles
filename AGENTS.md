@@ -224,9 +224,20 @@ only. Anything a remote or headless tool needs on PATH goes in `.zshenv`.
   the command below. Do not use the `security ... -w` prompt: it silently
   cuts input at 128 characters.
 
-  ```bash
-  printf 'add-generic-password -U -a %s -s op-agents-unattended -w %s\n' "$USER" "$(pbpaste)" | security -i
+  ```zsh
+  t=$(pbpaste | tr -d '[:space:]')
+  if [[ $t == ops_* && ${#t} -gt 500 ]]; then
+    printf 'add-generic-password -U -a %s -s op-agents-unattended -w %s\n' "$USER" "$t" | security -i &&
+      echo "stored ${#t} characters" && pbcopy </dev/null
+  else
+    echo "not stored: the clipboard has ${#t} characters"
+  fi
+  unset t
   ```
+
+  macOS keeps the login Keychain closed to a plain SSH session. Run
+  `security unlock-keychain` there first. Rex and terminals started on the
+  Mac need no unlock.
 - `secrets exec` sets `SECRETS_KEEP` so `.zshenv` spares the keys it loaded.
   Never export that variable by hand.
 - Jev is opt-in for each redacted finding pair. Use `secrets run jev` with

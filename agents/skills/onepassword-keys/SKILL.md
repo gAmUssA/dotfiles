@@ -59,7 +59,7 @@ immediately to Step 3.
 | Message | Meaning |
 | --- | --- |
 | `no op-agents-unattended Keychain item` | This Mac has no service account token, so approval is needed on screen. |
-| `Keychain refused` | The login keychain is locked, which can happen over SSH. |
+| `Keychain refused` | The login Keychain is closed, as in a plain SSH session. The user must run `security unlock-keychain` in it. |
 | `not a complete token` | The stored token was cut off. The user must store it again. |
 | `isn't a vault` or `isn't an item` | The reference does not match the vault. Check the item and field names. |
 
