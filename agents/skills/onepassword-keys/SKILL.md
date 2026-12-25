@@ -34,7 +34,8 @@ secrets exec openai,gemini -- npm test
 
 - Each Bash tool call is a new process. Prefix every command that needs a key.
 - Wrap one long command or script, not each loop iteration. Service accounts
-  have request limits.
+  have request limits: 1,000 reads an hour for this token and 1,000 requests a
+  day for the whole 1Password account.
 - Expand variables inside the child. The outer shell sees them empty:
   `secrets exec openai -- sh -c 'curl -H "Authorization: Bearer $OPENAI_API_KEY" ...'`
 - The gemini profile sets `GOOGLE_AI_API_KEY`. For tools that expect another
