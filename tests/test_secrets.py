@@ -38,6 +38,7 @@ class SecretsTest(unittest.TestCase):
             ("Path(pwd.getpwuid(os.getuid()).pw_dir)", "ROOT"),
             ('Path("/opt/homebrew/bin")', 'ROOT / "bin"'),
             ('"/usr/bin/osascript"', 'str(ROOT / "bin/dialog")'),
+            ('"/usr/bin/security"', 'str(ROOT / "bin/security")'),
         ]:
             self.assertIn(old, launcher)
             launcher = launcher.replace(old, replacement)
@@ -54,21 +55,40 @@ echo dialog >> "$HOME/events"
 cat "$HOME/answer"
 ''')
         self.fake("op", '''
-[[ $1 == run && $2 == --env-file && $4 == -- ]]
-[[ -z "${UNRELATED:-}" ]]
+[[ $1 == run && $2 == --env-file ]]
+if [[ " $* " == *" --no-masking "* ]]; then exit 12; fi
+[[ -n "${SECRETS_KEEP:-}" || -z "${UNRELATED:-}" ]]
+[[ -z "${OP_SESSION:-}${STRAY_REF:-}" ]]
 if env | grep -q '=inherited$'; then exit 11; fi
 name=$(basename "$3" .refs)
-if [[ "$name" == tavily && "$5" == /bin/bash ]]; then
+if [[ "$name" == tavily && "${5:-}" == /bin/bash ]]; then
   [[ $# == 6 && "$6" == "$HOME/op/tavily.sh" ]]
 fi
 echo "$name" >> "$HOME/events"
 [[ ! -f "$HOME/deny" ]] || exit 17
-while IFS='=' read -r var ref; do
-  [[ $ref == op://Fixture/* ]]
-  export "$var=fixture-$name"
-done <"$3"
-shift 4
+shift
+while [[ $1 == --env-file ]]; do
+  name=$(basename "$2" .refs)
+  while IFS='=' read -r var ref; do
+    if [[ $ref == "op://Agents Unattended/"* ]]; then
+      if [[ -f "$HOME/token" ]]; then [[ "$OP_SERVICE_ACCOUNT_TOKEN" == "$(cat "$HOME/token")" ]]; fi
+    else
+      [[ $ref == op://Fixture/* && -z "${OP_SERVICE_ACCOUNT_TOKEN:-}" ]]
+    fi
+    export "$var=fixture-$name"
+  done <"$2"
+  shift 2
+done
+[[ $1 == -- ]]
+shift
 exec "$@"
+''')
+        self.fake("security", '''
+[[ "$*" == "find-generic-password -a $USER -s op-agents-unattended -w" ]]
+echo keychain >>"$HOME/events"
+[[ ! -f "$HOME/locked" ]] || exit 36
+[[ -f "$HOME/token" ]] || exit 44
+cat "$HOME/token"
 ''')
         self.fake("curl", '''
 [[ -z "${TAVILY_API_KEY:-}" && "$*" != *fixture* ]]
@@ -260,6 +280,73 @@ print("image comparison")
         for action in ("gemini", "tavily-mcp"):
             self.assertEqual(self.launch("run", action), "ready\n")
         self.assertEqual(self.log.read_text(), "prepare\ngemini\nprepare\ntavily\n")
+
+    def move(self, name):
+        path = self.home / f"op/profiles/{name}.refs"
+        path.write_text(path.read_text().replace("Fixture", "Agents Unattended"))
+
+    def seen(self, selection, *command):
+        """Return the variables a command receives, with values hidden from the output check."""
+        out = self.home / "seen"
+        self.launch("exec", selection, "--", *(command or ("/bin/bash", "-c")), f'env >"{out}"')
+        return dict(line.split("=", 1) for line in out.read_text().splitlines() if "=" in line)
+
+    def test_exec_loads_only_the_named_profiles(self):
+        self.env.update(OP_SESSION="x", STRAY_REF="op://Fixture/Other/credential")
+        env = self.seen("openai,exa")
+        self.assertEqual((env["OPENAI_API_KEY"], env["EXA_API_KEY"]), ("fixture-openai", "fixture-exa"))
+        self.assertNotIn("XAI_API_KEY", env)
+        self.assertEqual(env["UNRELATED"], "unwanted")
+        self.assertEqual(self.log.read_text(), "openai\n")
+
+    def test_exec_keeps_only_named_keys_in_zsh(self):
+        self.env["ZDOTDIR"] = str(ROOT)
+        env = self.seen("openai", "/bin/zsh", "-c")
+        self.assertEqual(env["OPENAI_API_KEY"], "fixture-openai")
+        # A key the parent adds later is still removed.
+        env = self.seen("openai", "/usr/bin/env", "XAI_API_KEY=stale", "/bin/zsh", "-c")
+        self.assertIn("OPENAI_API_KEY", env)
+        self.assertNotIn("XAI_API_KEY", env)
+
+    def test_exec_uses_the_service_account_and_hides_its_token(self):
+        self.move("openai")
+        (self.home / "token").write_text("ops_" + "a" * 800)
+        env = self.seen("openai,exa")
+        self.assertEqual((env["OPENAI_API_KEY"], env["EXA_API_KEY"]), ("fixture-openai", "fixture-exa"))
+        self.assertNotIn("OP_SERVICE_ACCOUNT_TOKEN", env)
+        self.assertEqual(self.log.read_text(), "keychain\nopenai\nexa\n")
+        self.move("tavily")
+        self.assertIn("correct", self.launch("run", "tavily", "test"))
+
+    def test_token_failures(self):
+        self.move("openai")
+        token = self.home / "token"
+        token.write_text("ops_" + "a" * 124)
+        self.launch("exec", "openai", "--", "true", rc=1)
+        (self.home / "locked").touch()
+        self.launch("exec", "openai", "--", "true", rc=1)
+        self.assertEqual(self.log.read_text(), "keychain\nkeychain\n")
+        (self.home / "locked").unlink()
+        token.unlink()
+        self.assertEqual(self.seen("openai")["OPENAI_API_KEY"], "fixture-openai")
+
+    def test_exec_rejects_bad_requests_before_lookup(self):
+        for args in [("exec",), ("exec", "openai"), ("exec", "openai", "--"), ("exec", "openai", "true"),
+                     ("exec", "nope", "--", "true"), ("exec", "", "--", "true"),
+                     ("exec", "../jev", "--", "true"), ("exec", "openai,jev", "--", "true"),
+                     ("shell", "openai"), ("shell",)]:
+            with self.subTest(args=args):
+                self.launch(*args, rc=1)
+        self.assertFalse(self.log.exists())
+
+    def test_exec_returns_the_exit_status(self):
+        self.launch("exec", "openai", "--", "/bin/bash", "-c", "exit 7", rc=7)
+
+    def test_doctor_accepts_loaded_profiles(self):
+        self.env = {"PATH": "/usr/bin:/bin", "OPENAI_API_KEY": "x", "SECRETS_KEEP": "OPENAI_API_KEY"}
+        self.assertIn("openai: loaded", self.launch("doctor"))
+        self.env["XAI_API_KEY"] = "x"
+        self.launch("doctor", rc=1)
 
     def test_zsh_scrubs_inherited_credentials(self):
         self.env["ZDOTDIR"] = str(ROOT)
