@@ -30,6 +30,9 @@
   "fireworks": [
     "FIREWORKS_API_KEY"
   ],
+  "openrouter": [
+    "OPENROUTER_API_KEY"
+  ],
   "bambu": [
     "BAMBU_X2D_ACCESS_CODE",
     "BAMBU_A1MINI_ACCESS_CODE"
