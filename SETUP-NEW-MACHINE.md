@@ -41,7 +41,7 @@ several need a human physically at the machine:
 | Apple ID / iCloud sign-in | Interactive, 2FA |
 | 1Password sign-in + *Settings → Developer → Use the SSH agent* | Nothing else creates the agent socket that `~/.1password/agent.sock` (linked by `linkall.sh`) points at, and the tracked `.ssh/config` points every host there |
 | `gh auth login` | Browser + device code |
-| Installing Rex (step 2) | A beta app downloaded by hand; there is no Homebrew cask |
+| Rex setup (steps 2–3) | Choose the app installation, review the agent hooks and grant trust in each CLI |
 | TCC grants (Accessibility, Input Monitoring, Full Disk Access) | macOS refuses programmatic grants by design |
 | `sudo tailscale up` | Prints an auth URL to open |
 | Rex Tailscale sign-in (`rex server tailscale login`) | Sign-in link to open |
@@ -319,13 +319,10 @@ brew bundle --file=~/projects/dotfiles/Brewfile
 Big list — grab a coffee. This lands the whole toolchain plus **mosh**,
 **tailscale**, tmux, sesh, etc.
 
-**Rex is NOT in the Brewfile**, and it is a manual step. It is a beta
-terminal and multiplexer from Superlogical
-([installation](https://www.superlogical.com/rex/docs/installation)). The Mac
-app comes from the tester download and updates itself after that. There is no
-cask. **`brew install rex` installs Rexify, an unrelated Perl deployment
-tool**, so do not add a `rex` formula to the Brewfile. The app carries its own
-server and the `rex` CLI, so nothing else needs installing.
+**Install Rex separately** from [Superlogical](https://www.superlogical.com/rex/docs/installation)
+or with [`brew install --cask rex-app`](https://formulae.brew.sh/cask/rex-app).
+Keep an existing app installation. The `rex` formula installs the unrelated
+Rexify tool. The Brewfile installs the Rex Agent Restore helper.
 
 Its config is tracked in `rex/` (`init.lua` and the `themes/` imported from
 iTerm2), and `linkall.sh` links the whole directory in step 3. **Install the
@@ -337,11 +334,9 @@ happened, follow the `REAL DIRECTORY` steps under
 [Reconciling a machine that is already set up](#reconciling-a-machine-that-is-already-set-up),
 then re-run `linkall.sh`.
 
-The `rex` CLI is **not on PATH in an ordinary shell**. Rex puts it at the
-front of `PATH`, and sets `REX_BIN_DIR`, only in terminals that Rex itself opens
-([docs](https://www.superlogical.com/rex/docs/automate/cli#path)). Neither
-`.zshrc` nor `.zshenv` adds it, so every `rex` command in this file runs in a
-terminal opened by Rex.
+Run the `rex` commands below in a terminal opened by Rex. It sets `REX_BLOCK`
+and puts its own CLI first on [`PATH`](https://www.superlogical.com/rex/docs/automate/cli#path).
+The cask also provides a CLI link in Homebrew's bin directory.
 
 ---
 
@@ -364,14 +359,14 @@ first time:
 
 ```bash
 ls -l ~/.config/rex            # -> ~/projects/dotfiles/rex, not a directory
-open -a "Rex Beta"             # the beta's app name in /Applications
+open -a "Rex"
 ```
 
-In a terminal **opened by Rex** (the only kind with `rex` on PATH), check that
+In a terminal **opened by Rex**, check that
 it reads the linked config:
 
 ```bash
-command -v rex                 # empty means this terminal is not Rex's
+command -v rex
 rex config check               # path, binding count, no errors
 rex config reload
 ```
@@ -400,6 +395,51 @@ copy-on-select with a visible confirmation. `init.lua`
 cannot set either one.
 
 ---
+
+### Rex agent recovery
+
+The Brewfile installs [Rex Agent Restore](https://github.com/pattont/RexAgentRestore).
+Run these steps after installing the agents you use. From a Rex shell,
+preview the hooks and the local Lua link first. Omit agents you don't use.
+The tracked `.zshrc` already loads the helper on Apple silicon.
+
+```bash
+rex-agent-restore install --agents codex,grok,opencode --no-shell --dry-run
+rex-agent-restore install --agents codex,grok,opencode --no-shell
+rex-agent-restore doctor
+```
+
+Approve Rex Agent Restore in Codex's `/hooks`. Review Grok's hook prompt
+and reopen OpenCode to load the plugin. Keep Claude Code's native Rex hook.
+Never commit local chat records, installer backups or the generated Lua link.
+
+**Before restarting**, use **Check recovery…** in the Hammerspoon agents menu
+or run the read-only check below. It requires uv and Python 3.11 or newer.
+
+```bash
+cd ~/projects/dotfiles
+uv run --no-project --no-python-downloads --python '>=3.11' rex/scripts/recovery.py
+```
+
+The counts cover foreground Claude Code, Codex, Grok and OpenCode in local
+Rex panes. Exit 0 means all have matching records, 1 means gaps, 2 means the
+check could not finish. Use `--json` for counts by source and failure reason.
+The check does not start Rex, send keystrokes or verify hook trust.
+
+Codex can defer the resume hook until the first turn in a reopened chat.
+If the check reports missing Codex records,
+run this from an ordinary Rex shell outside an agent.
+
+```bash
+uv run --no-project --no-python-downloads --python '>=3.11' rex/scripts/recovery.py --capture
+```
+
+This fills only missing records for an exact `codex resume <UUID>` with one
+matching open transcript and project. It leaves native resumes, existing
+records, attached threads, ambiguous processes and other agents alone.
+Resolve any remaining gaps manually. A record captured from a different
+shell cannot track an intentional exit before the next hook runs. If you
+close such a chat, run `rex-agent-restore forget` in its now-empty pane.
 
 ### Install coding policy
 
@@ -845,6 +885,9 @@ A host is ready when each of these has been **observed**, not just configured:
       task continued, reconnect.
 - [ ] A cold boot: note what needs a human, and whether the Rex server returns
       without opening the app.
+- [ ] Check recovery before a planned restart. Afterwards confirm the same
+      chats in the same panes, including two Codex threads in one project.
+      An interactive prompt must accept input. Verify running jobs separately.
 - [ ] The first real run of each scheduled job, judged by its output.
 - [ ] A finished backup and a restored file (see [Backups](#backups)).
 - [ ] Free space checked (see [Disk hygiene](#disk-hygiene)).
@@ -1118,9 +1161,9 @@ exec zsh
 Then the parts no script can do, in this order:
 
 1. **1Password** — sign in, enable the SSH agent (Settings → Developer).
-2. **Rex** — install the beta app by hand (step 2; there is no cask) and launch
-   it only after `linkall.sh`. Turn on its Remote Control setting, which the
-   Hammerspoon agents menu needs to jump to a pane.
+2. **Rex** — install the app separately (step 2) and launch it only after
+   `linkall.sh`. Enable Remote Control for menu jumps, then
+   [set up agent recovery](#rex-agent-recovery).
 3. **TCC grants** — Accessibility for Hammerspoon 2, Input
    Monitoring for both Karabiner binaries. Nothing keyboard-related works until
    these are set. Point Hammerspoon 2's onboarding at `~/.config/Hammerspoon2`.

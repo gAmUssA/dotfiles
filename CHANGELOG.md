@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-31
+
+- Rex panes with a pending restore skip Powerlevel10k instant prompt so
+  the agent can read the terminal. [Check recovery](SETUP-NEW-MACHINE.md#rex-agent-recovery)
+  in Hammerspoon or `reconcile-check.sh`. The CLI can save a missing
+  Codex record from a verified open chat. See [ADR 0005](docs/adr/0005-rex-agent-recovery.md).
+
 ## 2026-12-25
 
 - `secrets exec PROFILES -- COMMAND` runs any command with only the keys you

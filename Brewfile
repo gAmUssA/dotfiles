@@ -15,6 +15,7 @@ tap "kordamp/tap"
 tap "koyeb/tap"
 tap "ktr0731/evans"
 tap "olets/tap"
+tap "pattont/rex-agent-restore", "https://github.com/pattont/RexAgentRestore"
 tap "pg83/tap"
 tap "productdevbook/tap"
 tap "restatedev/tap"
@@ -471,6 +472,8 @@ brew "koyeb/tap/koyeb", trusted: true
 brew "ktr0731/evans/evans", trusted: true
 # Auto-expanding abbreviations manager for zsh, inspired by fish
 brew "olets/tap/zsh-abbr", trusted: true
+# Save agent chats that Rex cannot resume natively.
+brew "pattont/rex-agent-restore/rex-agent-restore", trusted: true
 # Fastest terminal emulator on Earth
 brew "pg83/tap/shitty", trusted: true
 # Restate CLI

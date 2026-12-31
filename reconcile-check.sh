@@ -148,11 +148,11 @@ codex_disabled_slots() {
   ' "$codex_toml"
 }
 
-# codex_expect LABEL NEEDLE FIX: the hook whose command contains NEEDLE must
-# be present and enabled.
+# Restrict to one event when the same program also handles other hooks.
 codex_expect() {
-  local label=$1 needle=$2 fix=$3 found=0 slot cmd
+  local label=$1 needle=$2 fix=$3 event=${4:-} found=0 slot cmd
   while IFS=$'\t' read -r slot cmd; do
+    if [[ -n $event && ${slot%%:*} != "$event" ]]; then continue; fi
     case "$cmd" in *"$needle"*) ;; *) continue ;; esac
     found=1
     case $'\n'"$codex_disabled"$'\n' in
@@ -194,6 +194,9 @@ else
     if [ -d "$HOME/Library/Application Support/rex" ]; then
       expected=1
       codex_expect "Rex" "rex __internal session-start" "start Codex in a Rex pane so Rex installs it again"
+      if command -v rex-agent-restore >/dev/null; then
+        codex_expect "Rex Agent Restore" "rex-agent-restore" "preview rex-agent-restore install --dry-run and review /hooks" session_start
+      fi
     fi
     if command -v moshi-hook >/dev/null; then
       expected=1
@@ -211,6 +214,22 @@ else
       esac
     done <<<"$codex_disabled"
     note "trust is not checked here; review hooks with /hooks in Codex"
+  fi
+fi
+
+if [[ -d "$HOME/Library/Application Support/rex" ]] && command -v rex-agent-restore >/dev/null; then
+  head2 "Rex recovery records"
+  if ! command -v rex >/dev/null; then
+    note "Recovery check unavailable outside Rex. Re-run in a Rex terminal."
+    drift=1
+  elif uv run --no-project --no-python-downloads --python '>=3.11' rex/scripts/recovery.py; then
+    note "Every listed agent has a matching record."
+  else
+    case $? in
+      1) note "Check uncovered chats before restarting Rex. See SETUP-NEW-MACHINE.md." ;;
+      *) note "Recovery check unavailable. Check uv and the running Rex server." ;;
+    esac
+    drift=1
   fi
 fi
 
