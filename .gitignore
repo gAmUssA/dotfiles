@@ -228,3 +228,7 @@ keyboard-layouts/.snapshot.*/
 /.moshi-hook
 
 **/.claude/settings.local.json
+
+# The Rex Agent Restore installer writes local backups and a Homebrew link.
+*.bak-rex-agent-restore
+/rex/rex_agent_restore.lua

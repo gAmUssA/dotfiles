@@ -16,12 +16,14 @@ fpath=("$HOME/.zsh/completions" $fpath)
 # profile zsh startup
 # zmodload zsh/zprof
 
-# Enable Powerlevel10k instant prompt. Should stay close to the top of ~/.zshrc.
-# Initialization code that may require console input (password prompts, [y/n]
-# confirmations, etc.) must go above this block; everything else may go below.
-if [[ -r "${XDG_CACHE_HOME:-$HOME/.cache}/p10k-instant-prompt-${(%):-%n}.zsh" ]]; then
+# Rex Agent Restore runs at the first prompt, while instant prompt still
+# redirects stdin to /dev/null and captures the application's output.
+_rex_restore_dir=${REX_AGENT_RESTORE_STATE_DIR:-${XDG_STATE_HOME:-$HOME/.local/state}/rex-agent-restore}
+if [[ -r "${XDG_CACHE_HOME:-$HOME/.cache}/p10k-instant-prompt-${(%):-%n}.zsh" &&
+      ( -z ${REX_BLOCK:-} || ! -f "$_rex_restore_dir/panes/${REX_BLOCK#block:}.json" ) ]]; then
   source "${XDG_CACHE_HOME:-$HOME/.cache}/p10k-instant-prompt-${(%):-%n}.zsh"
 fi
+unset _rex_restore_dir
 
 # NOTE: do NOT export TERM here — the terminal sets it (Ghostty: xterm-ghostty)
 # and tmux owns it inside sessions (tmux-256color). Forcing xterm-256color broke
@@ -441,3 +443,7 @@ case ":$PATH:" in
   *) export PATH="$HOME/.omlx/bin:$PATH" ;;
 esac
 # oMLX: CLI shim path end
+
+# >>> rex-agent-restore >>>
+[[ -r '/opt/homebrew/share/rex-agent-restore/rex-agent-restore.zsh' ]] && source '/opt/homebrew/share/rex-agent-restore/rex-agent-restore.zsh'
+# <<< rex-agent-restore <<<

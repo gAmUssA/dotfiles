@@ -94,3 +94,8 @@ if module then
     key = "ctrl+space>b",
   }
 end
+
+-- >>> rex-agent-restore >>>
+local ok_rar, rar = pcall(require, "rex_agent_restore")
+if ok_rar and type(rar) == "table" then rar.setup({ bin = "/opt/homebrew/bin/rex-agent-restore" }) end
+-- <<< rex-agent-restore <<<
