@@ -123,7 +123,7 @@ function agentsFrom(snapshot) {
 
 // focus(sessionId, blockId) is called when a row is clicked; refresh() by the
 // Refresh item.
-function buildMenu(snapshot, agents, focus, refresh) {
+function buildMenu(snapshot, agents, focus, refresh, checkRecovery) {
     let blocked = 0
     const bySession = new Map()
     for (const a of agents) {
@@ -170,6 +170,7 @@ function buildMenu(snapshot, agents, focus, refresh) {
 
     items.push({title: "-"})
     items.push({title: "Sessions", menu: sessionsMenu, disabled: sessionsMenu.length === 0})
+    items.push({title: "Check recovery…", fn: checkRecovery})
     items.push({title: "Refresh", fn: () => refresh()})
 
     const title = agents.length === 0 ? "🤖" : `🤖 ${agents.length}${blocked > 0 ? " ❗" : ""}`
@@ -182,11 +183,20 @@ function firstLine(s) {
     return m ? m[0] : "unknown error"
 }
 
+function recoveryMessage(result) {
+    const text = result.stdout.trim()
+    if (!text || (result.code !== 0 && result.code !== 1)) {
+        return "Recovery check unavailable. Run reconcile-check.sh in Rex."
+    }
+    return (result.code === 0 ? "Recovery records" : "Recovery gaps") + "\n" + text
+}
+
 // Hammerspoon glue (platform-bound; see hammerspoon/README.md).
 function start() {
     const home = hs.fs.homeDirectory()
     const listScript = home + "/.config/rex/scripts/agents-list.lua"
     const focusScript = home + "/.config/rex/scripts/agents-focus.lua"
+    const recoveryScript = home + "/.config/rex/scripts/recovery.py"
     const candidates = rexCandidates(home)
     const exists = p => hs.fs.isFile(p)
     const menu = hs.menubar.create()
@@ -213,6 +223,18 @@ function start() {
         await hs.application.launchOrFocus(REX_BUNDLE_ID)
     }
 
+    // Checking open files and the Codex database belongs off the three-second timer.
+    const checkRecovery = async () => {
+        const rex = findRex(candidates, exists)
+        if (!rex) return hs.ui.alert("Rex CLI not found").duration(1.4).show()
+        const result = await run("/usr/bin/env", [
+            "PATH=/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin", "/opt/homebrew/bin/uv",
+            "run", "--no-project", "--no-python-downloads", "--python", ">=3.11",
+            recoveryScript, "--rex", rex,
+        ], LIST_TIMEOUT_S)
+        hs.ui.alert(recoveryMessage(result)).duration(6).show()
+    }
+
     const refresh = async () => {
         if (busy) return
         const rex = findRex(candidates, exists)
@@ -229,7 +251,7 @@ function start() {
                 console.error(`agents: list failed (${r.code}): ${r.stderr}`)
                 return show([{title: "Rex: " + firstLine(r.stderr), disabled: true}], "🤖", "Rex is not reachable")
             }
-            const m = buildMenu(snapshot, agentsFrom(snapshot), focus, refresh)
+            const m = buildMenu(snapshot, agentsFrom(snapshot), focus, refresh, checkRecovery)
             show(m.items, m.title, m.tooltip)
         } catch (e) {
             console.error("agents: refresh failed: " + (e && e.stack ? e.stack : e))
@@ -252,4 +274,4 @@ function start() {
     refresh()
 }
 
-module.exports = {STATUS_ICON, rexCandidates, findRex, agentsFrom, buildMenu, truncate, start}
+module.exports = {STATUS_ICON, rexCandidates, findRex, agentsFrom, buildMenu, recoveryMessage, truncate, start}

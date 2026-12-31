@@ -233,6 +233,54 @@ JSON
     path_extra=""
   }
 
+  recovery_cases() {
+    fresh_home recovery
+    codex_home rex
+    both_hooks
+    mkdir -p "$sandbox/recovery-bin"
+    path_extra=":$sandbox/recovery-bin"
+    for tool in rex rex-agent-restore; do
+      printf '#!/bin/sh\nexit 89\n' >"$sandbox/recovery-bin/$tool"
+      chmod +x "$sandbox/recovery-bin/$tool"
+    done
+    cat >"$sandbox/recovery-bin/uv" <<'UV'
+#!/bin/sh
+case "$*" in
+  "run --no-project --no-python-downloads --python >=3.11 rex/scripts/recovery.py") ;;
+  *) exit 90 ;;
+esac
+case "$CHECK_RESULT" in
+  0) echo 'Codex 2/2' ;;
+  1) echo 'Codex 1/2 — 1 missing' ;;
+esac
+exit "$CHECK_RESULT"
+UV
+    chmod +x "$sandbox/recovery-bin/uv"
+    export CHECK_RESULT=0
+    run_check
+    if [[ $status != 1 ]] || ! has 'MISSING   Rex Agent Restore hook'; then fail "missing capture hook"; fi
+    local hooks="$fake_home/.codex/hooks.json"
+    jq '.hooks.SessionStart += [{"hooks":[{"type":"command","command":"rex-agent-restore hook codex"}]}]' "$hooks" >"$hooks.new"
+    mv "$hooks.new" "$hooks"
+    run_check
+    if [[ $status != 0 ]] || ! has 'Codex 2/2'; then fail "read-only recovery audit"; fi
+    CHECK_RESULT=1
+    run_check
+    if [[ $status != 1 ]] || ! has 'Codex 1/2'; then fail "uncovered pane"; fi
+    CHECK_RESULT=2
+    run_check
+    if [[ $status != 1 ]] || ! has 'Recovery check unavailable'; then fail "unknown coverage"; fi
+    CHECK_RESULT=0
+    state "$hooks" session_start:2:0 'enabled = false'
+    run_check
+    if [[ $status != 1 ]] || ! has 'DISABLED  Rex Agent Restore hook'; then fail "disabled capture hook"; fi
+    rm "$sandbox/recovery-bin/rex"
+    run_check
+    has 'Recovery check unavailable outside Rex' || fail "missing CLI"
+    unset CHECK_RESULT
+    path_extra=""
+  }
+
   cases() {
     # Paths print with a bare ~, never \~.
     fresh_home tilde
@@ -271,6 +319,7 @@ JSON
     has 'missing       ~/.config/rex' || fail "missing: not listed"
 
     codex_cases
+    recovery_cases
   }
 
   for shell in /bin/bash "$BASH"; do

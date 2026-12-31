@@ -96,7 +96,11 @@ stays for mosh sessions from a phone.
 
 - Config is `rex/`, linked whole to `~/.config/rex`. `rex keymap` shows what
   each key does and where it is bound; `rex config check` validates.
-- The `rex` CLI is on PATH only in terminals Rex opens (`REX_BIN_DIR`).
+- In Rex terminals, use the CLI from `REX_BIN_DIR`. The `rex-app` cask also
+  installs a CLI link on PATH, so use `REX_BLOCK` to identify a Rex pane.
+- Before a planned restart, [check recovery](SETUP-NEW-MACHINE.md#rex-agent-recovery)
+  for the running agents. Keep Powerlevel10k instant prompt out of panes with
+  pending restores. The helper needs a terminal on the first prompt.
 - Rex panes set `REX_*` but not `ITERM_SESSION_ID`, so `claude/stop-hook.sh`
   raises its banner there and a click does not route back to the pane.
 - The Hammerspoon agents menu reads Rex, not tmux: `rex/scripts/agents-list.lua`

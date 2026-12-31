@@ -28,7 +28,8 @@ brew bundle
 ./linkall.sh
 ```
 
-Rex, the terminal multiplexer, is a manual download; see the runbook.
+Install Rex separately. Link its config before the first launch, then set up
+[agent recovery](SETUP-NEW-MACHINE.md#rex-agent-recovery).
 
 That is the sketch. The runbook says which steps an agent may run and which
 need a person at the keyboard (`sudo`, 1Password, TCC grants, `gh auth`,

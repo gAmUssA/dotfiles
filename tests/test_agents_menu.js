@@ -98,7 +98,8 @@ const focused = []
 const focus = (s, b) => focused.push(s + " " + b)
 let refreshed = 0
 const refresh = () => refreshed++
-const {items, title, tooltip} = M.buildMenu(snapshot, agents, focus, refresh)
+let audits = 0
+const {items, title, tooltip} = M.buildMenu(snapshot, agents, focus, refresh, () => audits++)
 check("title counts agents and flags blocked", title === "🤖 4 ❗")
 check("tooltip counts waiting agents", tooltip === "4 agents, 1 waiting on you")
 
@@ -129,6 +130,16 @@ tabs[0].fn()
 check("tab entry focuses that tab's pane", focused.at(-1) === "session:a block:lead")
 find(items, "Refresh").fn()
 check("Refresh item refreshes", refreshed === 1)
+check("regular refresh does not scan transcripts", audits === 0)
+find(items, "Check recovery").fn()
+check("recovery can be checked on demand", audits === 1)
+check("coverage shows totals", M.recoveryMessage({code: 0, stdout: "Claude 1/1\nCodex 2/2\n"})
+    === "Recovery records\nClaude 1/1\nCodex 2/2")
+check("gaps include actionable counts", M.recoveryMessage({code: 1, stdout: "Codex 1/2 — 1 missing\n"})
+    === "Recovery gaps\nCodex 1/2 — 1 missing")
+for (const result of [{code: -1, stdout: ""}, {code: 2, stdout: "partial"}, {code: 0, stdout: ""}]) {
+    check("failed recovery check is unknown", M.recoveryMessage(result).includes("unavailable"))
+}
 
 const long = [{kind: "claude", status: "working", sessionId: "session:a", blockId: "block:lead",
                where: "lead", windowIndex: 1, msg: "é".repeat(30) + "🙂".repeat(50)}]

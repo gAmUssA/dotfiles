@@ -47,6 +47,10 @@ Rex pane, grouped by session, with the status the agent reports (◐ working,
 ❗ blocked, ✓ done, · idle) and its message. Clicking an agent jumps to its
 pane; clicking a session header, or a tab under **Sessions**, jumps there.
 
+**Check recovery…** runs the [read-only check](../SETUP-NEW-MACHINE.md#rex-agent-recovery)
+on demand. It shows counts for each supported agent, including missing and
+unconfirmed records. The three-second refresh only updates the agent list.
+
 It reads Rex through two scripts in `rex/scripts/` (linked with the rest of
 `rex/` to `~/.config/rex`), each run with `rex do`:
 
@@ -76,3 +80,6 @@ and a macOS GUI session. Validate them as follows:
    the refusal, and no switch. Turn it back on.
 5. Quit the Rex server (only on a machine where nothing is running in it).
    The menu shows "Rex: …" instead of agents, and no server starts.
+6. With Rex running, click **Check recovery…**. Compare the alert with the
+   CLI check on the same Mac. Check again with an unavailable CLI or helper
+   in a test configuration. It should report the gap or failure.
